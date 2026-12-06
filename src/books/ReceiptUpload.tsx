@@ -71,7 +71,7 @@ export function ReceiptUpload({ onDone }: { onDone: () => void }) {
 
 const fabStyle: React.CSSProperties = {
   position: 'fixed',
-  insetInlineStart: 16,
+  insetInlineEnd: 16,
   bottom: 84,
   zIndex: 40,
   minHeight: 52,
