@@ -88,10 +88,6 @@ export function SettingsPage() {
           productAdditionTypes={settings.data.productAdditionTypes ?? []}
           discountPresets={settings.data.discountPresets ?? []}
           testOrderPrefix={settings.data.testOrderPrefix ?? ''}
-          expenseTypes={settings.data.expenseTypes ?? []}
-          expenseTypeGroups={settings.data.expenseTypeGroups ?? {}}
-          expenseSuppliers={settings.data.expenseSuppliers ?? []}
-          expenseGroups={settings.data.expenseGroups ?? []}
           taskCategories={settings.data.taskCategories ?? []}
         />
       </div>

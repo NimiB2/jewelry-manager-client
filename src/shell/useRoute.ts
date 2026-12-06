@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 
+export const BOOKS_VIEWS = ['month', 'expenses', 'inbox', 'recurring', 'suppliers', 'accountant', 'check'] as const
+export type BooksView = (typeof BOOKS_VIEWS)[number]
+
 export type Route =
   | { page: 'home' }
   | { page: 'orders' }
@@ -9,8 +12,8 @@ export type Route =
   | { page: 'products'; collection: string | null }
   // custom + returnTo: the calculator was opened from an order to make a one-off item.
   | { page: 'product-form'; productId: string | null; custom: boolean; returnTo: string | null }
-  // view: the movements list, or the invoices view (expenses and whether each has an invoice).
-  | { page: 'finances'; view: 'all' | 'invoices' | 'analysis' | 'receipts' | 'statements' }
+  // view: one screen of the books (the month is the default), or the yearly analysis.
+  | { page: 'finances'; view: BooksView | 'analysis' }
   | { page: 'tasks' }
   // Bring the online store's products next to the catalog and tie them together.
   | { page: 'shopify' }
@@ -40,8 +43,7 @@ function parse(hash: string): Route {
     case 'finances':
       return {
         page: 'finances',
-        view:
-          parts[1] === 'invoices' ? 'invoices' : parts[1] === 'analysis' ? 'analysis' : parts[1] === 'receipts' ? 'receipts' : parts[1] === 'statements' ? 'statements' : 'all',
+        view: parts[1] === 'analysis' ? 'analysis' : (BOOKS_VIEWS as readonly string[]).includes(parts[1]) ? (parts[1] as BooksView) : 'month',
       }
     case 'tasks':
       return { page: 'tasks' }

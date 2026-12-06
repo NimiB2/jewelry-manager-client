@@ -14,9 +14,12 @@ export function subItemsOf(parent: 'finances' | 'products', route: Route): SubIt
   if (parent === 'finances') {
     const view = route.page === 'finances' ? route.view : null
     return [
-      { label: 'תנועות', href: '#/finances', active: view === 'all' },
-      { label: 'חשבוניות', href: '#/finances/invoices', active: view === 'invoices' },
-      { label: 'דפי בנק', href: '#/finances/statements', active: view === 'statements' },
+      { label: 'החודש', href: '#/finances', active: view === 'month' },
+      { label: 'לטיפול', href: '#/finances/inbox', active: view === 'inbox' },
+      { label: 'הוצאות', href: '#/finances/expenses', active: view === 'expenses' },
+      { label: 'קבועות', href: '#/finances/recurring', active: view === 'recurring' },
+      { label: 'ספקים', href: '#/finances/suppliers', active: view === 'suppliers' },
+      { label: 'רואה חשבון', href: '#/finances/accountant', active: view === 'accountant' || view === 'check' },
       { label: 'ניתוח', href: '#/finances/analysis', active: view === 'analysis' },
     ]
   }

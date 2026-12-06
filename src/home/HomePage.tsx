@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiJson } from '../api'
-import { downloadFile } from '../finances/invoiceApi'
+import { downloadFile } from '../books/api'
 import { useOrdersAttention } from '../orders/attention'
 import { SearchButton } from '../search/SearchButton'
 import { Skeleton } from '../shell/Skeleton'

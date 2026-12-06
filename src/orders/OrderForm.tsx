@@ -21,6 +21,7 @@ import { ConfirmInline } from './ConfirmInline'
 import { ProductPicker } from './ProductPicker'
 import { SourceBadge } from './SourceBadge'
 import { StageChips } from './StageChips'
+import { OrderPayments } from './OrderPayments'
 import { Toast } from './Toast'
 import { STATUS_LABELS, STATUS_ORDER, statusColors } from './status'
 import type { Order, OrderStatus, SaveOrderBody } from './types'
@@ -614,6 +615,8 @@ export function OrderForm({ orderId, addProductId, restoreDraft }: OrderFormProp
             {dirty && <p style={{ ...mutedTextStyle, marginTop: 8 }}>יש שינויים שלא נשמרו. שמרי אותם כדי לשנות סטטוס או קבלה.</p>}
           </section>
         )}
+
+        {order && !order.isTest && !order.isPendingApproval && <OrderPayments orderId={order.id} />}
       </div>
 
       <div style={barStyle}>
