@@ -22,6 +22,26 @@ export function typeForSupplier(supplierTypes: Record<string, string>, supplier:
   return ''
 }
 
+// Number of single-letter edits (add, drop, change) between two strings.
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    row = next
+  }
+  return row[b.length]
+}
+
+// Invoice reading garbles names by a letter or two, so a one-letter difference counts as the same supplier
+// (only for longer names, where one letter is not a different word). One name inside the other counts too.
+function looksSame(a: string, b: string): boolean {
+  if (a === b || a.includes(b) || b.includes(a)) return true
+  return Math.min(a.length, b.length) >= 5 && editDistance(a, b) <= 1
+}
+
 // Groups of listed suppliers that look like one supplier written differently.
 export function similarSupplierGroups(names: string[]): string[][] {
   const keyed = names.map((name) => ({ name, key: supplierKey(name) })).filter((s) => s.key.length >= 3)
@@ -30,9 +50,7 @@ export function similarSupplierGroups(names: string[]): string[][] {
 
   for (let i = 0; i < keyed.length; i++) {
     for (let j = i + 1; j < keyed.length; j++) {
-      const a = keyed[i].key
-      const b = keyed[j].key
-      if (a === b || a.startsWith(b) || b.startsWith(a)) parent[find(i)] = find(j)
+      if (looksSame(keyed[i].key, keyed[j].key)) parent[find(i)] = find(j)
     }
   }
 
