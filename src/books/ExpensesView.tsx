@@ -29,16 +29,8 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
   return (
     <div>
       {!searching && <MonthNav month={month} onChange={setMonth} />}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" style={{ ...primaryButtonStyle, flex: 1, minHeight: 48, fontSize: 16 }} onClick={() => setAdding(true)}>
-          + הוצאה
-        </button>
-        <button type="button" style={{ ...secondaryButtonStyle, flex: 1, minHeight: 48, fontSize: 16 }} onClick={() => setAddingIncome(true)}>
-          + הכנסה
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', gap: 4, margin: '10px 0', padding: 3, background: 'var(--canvas)', borderRadius: 10 }}>
+      {/* First which side, then one button that adds to that side: never two look-alike rows. */}
+      <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--border)', borderRadius: 12 }}>
         <button type="button" style={segment(side === 'out')} onClick={() => setSide('out')}>
           הוצאות
         </button>
@@ -46,6 +38,13 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
           הכנסות
         </button>
       </div>
+      <button
+        type="button"
+        style={{ ...primaryButtonStyle, width: '100%', minHeight: 48, fontSize: 16, margin: '10px 0' }}
+        onClick={() => (side === 'out' ? setAdding(true) : setAddingIncome(true))}
+      >
+        {side === 'out' ? '+ הוספת הוצאה' : '+ הוספת הכנסה'}
+      </button>
 
       {side === 'out' ? (
         <Expenses month={month} reloadKey={reloadKey} search={search} setSearch={setSearch} searching={searching} onOpen={setEditing} />
@@ -279,13 +278,14 @@ function Total({ count, total, one, many }: { count: number; total: number; one:
 function segment(active: boolean): React.CSSProperties {
   return {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     border: 'none',
-    borderRadius: 8,
+    borderRadius: 9,
     background: active ? 'var(--surface)' : 'transparent',
     color: active ? 'var(--text)' : 'var(--text-muted)',
-    fontWeight: active ? 600 : 400,
-    fontSize: 15,
+    fontWeight: active ? 700 : 400,
+    fontSize: 16,
+    boxShadow: active ? 'var(--shadow)' : 'none',
     cursor: 'pointer',
   }
 }
