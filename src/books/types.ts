@@ -233,6 +233,7 @@ export type InboxKind =
   | 'VAT_PERIOD_DUE'
   | 'DELETED_ORDER_WITH_PAYMENT'
   | 'OLDER_CHARGES'
+  | 'CHARGE_GROUP'
 
 export type InboxItem = {
   kind: InboxKind
@@ -249,6 +250,8 @@ export type InboxItem = {
   orderId: string | null
   period: string | null
   candidates: Expense[] | null
+  // A group of charges of one name: all of them, answered at once.
+  lineIds?: string[] | null
 }
 
 export type Draw = { id: string; date: string; amount: number; note: string | null; fromBank: boolean }

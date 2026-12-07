@@ -8,6 +8,7 @@ import {
   addPayment,
   chargeAsDraw,
   chargeAsExpense,
+  chargesAsExpenses,
   completeDocument,
   confirmSupplier,
   dismissDocument,
@@ -16,11 +17,13 @@ import {
   getInbox,
   getSuppliers,
   ignoreCharge,
+  ignoreCharges,
   ignoreOlder,
   linkChargeTo,
   markRecurringPaid,
   mergeInto,
   mergeSuppliers,
+  notBusiness,
   notDuplicate,
   openDocument,
   setBudget,
@@ -77,6 +80,7 @@ export function Questions({ reloadKey, onChanged }: { reloadKey: number; onChang
       <div style={{ color: 'var(--warning)', fontWeight: 600, marginBottom: 8 }}>{ordered.length === 1 ? 'שאלה אחת קטנה' : 'כמה שאלות קטנות'}</div>
       <div style={questionStyle}>
         <Question
+          key={item.key}
           item={item}
           suppliers={suppliers}
           act={act}
@@ -155,18 +159,37 @@ function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: Qu
         <>
           <Ask text={`ראיתי חיוב של ${money(item.amount)} מ"${item.title}"`} sub={`${date} · מה זה היה?`} />
           {item.candidates?.map((c) => (
-            <Choice key={c.id} primary onClick={() => void act(() => linkChargeTo(item.lineId!, c.id))}>
+            <Choice key={c.id} primary hint="מחבר את החיוב להוצאה שכבר רשומה" onClick={() => void act(() => linkChargeTo(item.lineId!, c.id))}>
               {c.supplierName ?? c.description} · {money(c.amount)} · {formatOrderDate(c.date)}
               {c.documents.length > 0 ? ' · יש קבלה' : ''}
             </Choice>
           ))}
-          <Choice primary={!item.candidates?.length} onClick={onCharge}>
+          <Choice primary={!item.candidates?.length} hint="קנית משהו לעסק: בוחרים ספק וקטגוריה" onClick={onCharge}>
             הוצאה של העסק
           </Choice>
-          <Choice onClick={() => void act(() => chargeAsDraw(item.lineId!))}>משכורת שמשכתי</Choice>
-          <Choice onClick={() => void act(() => ignoreCharge(item.lineId!, always))}>לא קשור להוצאות</Choice>
+          <Choice hint="העברת לעצמך כסף מהעסק" onClick={() => void act(() => chargeAsDraw(item.lineId!))}>
+            משכורת שמשכתי
+          </Choice>
+          <Choice hint="משהו פרטי, או העברה בין חשבונות" onClick={() => void act(() => ignoreCharge(item.lineId!, always))}>
+            לא קשור להוצאות
+          </Choice>
           <label style={checkStyle}>
-            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא קשור" גם בפעמים הבאות
+            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא קשור" גם לחיובים הבאים בשם הזה
+          </label>
+        </>
+      )
+    case 'CHARGE_GROUP':
+      return (
+        <>
+          <Ask text={`${item.lineIds?.length ?? 0} חיובים מ"${item.title}"`} sub={`${item.detail ?? ''} · ביחד ${money(item.amount)}`} />
+          <Choice primary hint="כולם הוצאות של העסק: בוחרים פעם אחת ספק וקטגוריה" onClick={onCharge}>
+            הוצאות של העסק
+          </Choice>
+          <Choice hint="כולם פרטיים או לא קשורים לעסק" onClick={() => void act(() => ignoreCharges(item.lineIds!, always))}>
+            לא קשור להוצאות
+          </Choice>
+          <label style={checkStyle}>
+            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא קשור" גם לחיובים הבאים בשם הזה
           </label>
         </>
       )
@@ -204,10 +227,18 @@ function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: Qu
               if (file) void act(() => uploadReceiptTo(item.expenseId!, file))
             }}
           />
-          <Choice primary onClick={() => fileInput.current?.click()}>
+          <Choice primary hint="יש לך קבלה: מצלמים או בוחרים קובץ" onClick={() => fileInput.current?.click()}>
             לצלם או לצרף קבלה
           </Choice>
-          <Choice onClick={() => openExpense(item.expenseId!)}>אין לזה קבלה</Choice>
+          <Choice hint="הוצאה של העסק שאין עליה קבלה (ביטוח, עמלה, מס)" onClick={() => openExpense(item.expenseId!)}>
+            אין לזה קבלה
+          </Choice>
+          <Choice hint="משהו פרטי שירד מהחשבון: יוצא מההוצאות" onClick={() => void act(() => notBusiness(item.expenseId!, always))}>
+            זה לא של העסק
+          </Choice>
+          <label style={checkStyle}>
+            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא של העסק" גם לחיובים הבאים שלו
+          </label>
         </>
       )
     case 'AWAITING_CHARGE':
@@ -312,11 +343,15 @@ function Ask({ text, sub }: { text: string; sub?: string }) {
   )
 }
 
-function Choice({ children, onClick, primary }: { children: React.ReactNode; onClick: () => void; primary?: boolean }) {
+// A big answer button, with one short line under it saying what it does.
+function Choice({ children, onClick, primary, hint }: { children: React.ReactNode; onClick: () => void; primary?: boolean; hint?: string }) {
   return (
-    <button type="button" onClick={onClick} style={{ ...(primary ? primaryButtonStyle : secondaryButtonStyle), width: '100%', marginTop: 6, minHeight: 48 }}>
-      {children}
-    </button>
+    <div style={{ marginTop: 6 }}>
+      <button type="button" onClick={onClick} style={{ ...(primary ? primaryButtonStyle : secondaryButtonStyle), width: '100%', minHeight: 48 }}>
+        {children}
+      </button>
+      {hint && <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>{hint}</div>}
+    </div>
   )
 }
 
@@ -360,7 +395,7 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
   async function save() {
     if (typedNew && !newOnPurpose) return setError('בחר ספק מהרשימה, או סמן שזה באמת ספק חדש')
     try {
-      await chargeAsExpense(item.lineId!, {
+      const body = {
         supplierId: supplier.supplierId,
         supplierName: supplier.supplierId ? null : supplier.name.trim() || null,
         categoryId: categoryId || null,
@@ -368,7 +403,9 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
         noReceiptNeeded: noReceipt,
         supplierNeedsNoReceipt: always,
         orderId: null,
-      })
+      }
+      if (item.lineIds?.length) await chargesAsExpenses(item.lineIds, body)
+      else await chargeAsExpense(item.lineId!, body)
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'השמירה נכשלה')
@@ -376,7 +413,7 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
   }
 
   return (
-    <Sheet title={`${item.title} · ${formatMoney(item.amount ?? 0)}`} onClose={onClose}>
+    <Sheet title={item.lineIds?.length ? `${item.lineIds.length} חיובים מ${item.title}` : `${item.title} · ${formatMoney(item.amount ?? 0)}`} onClose={onClose}>
       <label style={fieldLabelStyle}>ספק</label>
       <Muted>בבנק כתוב: {item.title}</Muted>
       <SupplierPicker
@@ -400,7 +437,7 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
       <label style={{ ...fieldLabelStyle, marginTop: 10 }}>מה זה (לא חובה)</label>
       <input value={description} onChange={(e) => setDescription(e.target.value)} style={fieldInputStyle} />
       <label style={{ display: 'flex', gap: 8, marginTop: 10, fontSize: 14 }}>
-        <input type="checkbox" checked={noReceipt} onChange={(e) => setNoReceipt(e.target.checked)} /> אין קבלה לחיוב הזה
+        <input type="checkbox" checked={noReceipt} onChange={(e) => setNoReceipt(e.target.checked)} /> {item.lineIds?.length ? 'אין קבלות לחיובים האלה' : 'אין קבלה לחיוב הזה'}
       </label>
       <label style={{ display: 'flex', gap: 8, marginTop: 6, fontSize: 14 }}>
         <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> לספק הזה אף פעם אין קבלה (עמלות, מיסים)
