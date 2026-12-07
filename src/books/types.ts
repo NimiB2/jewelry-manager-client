@@ -32,6 +32,8 @@ export type ExpenseCharge = {
   linkedAmount: number
   description: string
   source: 'BANK' | 'CARD'
+  installmentNumber: number | null
+  installmentTotal: number | null
 }
 
 export type Expense = {
@@ -56,6 +58,8 @@ export type Expense = {
   paidOutsideBank: boolean
   possibleDuplicateOfId: string | null
   status: ExpenseStatus
+  // How much of the amount the linked charges paid so far (installments, a deposit).
+  charged: number
   documents: ExpenseDocument[]
   charges: ExpenseCharge[]
   createdAt: string
@@ -155,6 +159,7 @@ export type Month = {
     alreadyDrawn: number
     safetyBuffer: number
     safeToDraw: number
+    staysInBusiness: number
   }
   marketing: { budget: number | null; spent: number; remaining: number | null; suggestedBudget: number | null }
   material: { expected: number; actual: number; ordersWithoutExpectation: number }

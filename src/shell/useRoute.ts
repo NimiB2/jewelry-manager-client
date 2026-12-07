@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const BOOKS_VIEWS = ['month', 'expenses', 'inbox', 'recurring', 'suppliers', 'accountant', 'check'] as const
+export const BOOKS_VIEWS = ['month', 'expenses', 'reports'] as const
 export type BooksView = (typeof BOOKS_VIEWS)[number]
 
 export type Route =

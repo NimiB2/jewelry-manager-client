@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatOrderDate } from '../orders/dates'
 import { formatMoney } from '../products/format'
-import { fieldInputStyle, secondaryButtonStyle } from '../products/productStyles'
+import { fieldInputStyle, linkButtonStyle } from '../products/productStyles'
 import { chipStyle } from '../finances/styles'
 import { listExpenses } from './api'
 import { ExpenseEditor } from './ExpenseEditor'
@@ -12,8 +12,6 @@ import { Card, ErrorText, MonthNav, Muted, StatusPill, monthBounds, thisMonth, u
 const filters: { value: ExpenseStatus | ''; label: string }[] = [
   { value: '', label: 'הכל' },
   { value: 'MISSING_RECEIPT', label: 'חסרה קבלה' },
-  { value: 'AWAITING_CHARGE', label: 'מחכה לחיוב' },
-  { value: 'NEEDS_REVIEW', label: 'אולי כפולה' },
 ]
 
 export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
@@ -45,8 +43,8 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
             <Muted>
               {data.count} הוצאות · {formatMoney(data.total)}
             </Muted>
-            <button type="button" style={secondaryButtonStyle} onClick={() => setEditing('new')}>
-              + הקלדה ידנית
+            <button type="button" style={linkButtonStyle} onClick={() => setEditing('new')}>
+              + הקלדה ידנית (בלי קבלה)
             </button>
           </div>
           {data.items.length === 0 && <Muted>אין הוצאות כאן.</Muted>}

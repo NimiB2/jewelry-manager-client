@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { monthName } from '../orders/dates'
-import { formatMoney } from '../products/format'
 import { fieldInputStyle, fieldLabelStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { chipStyle, selectStyle } from '../finances/styles'
-import { navigate } from '../shell/useRoute'
+import { selectStyle } from '../finances/styles'
 import {
   createCategory,
   deleteCategory,
-  downloadFile,
   getBooksSettings,
   getCategories,
-  getVatPeriods,
   saveBooksSettings,
   syncRiseUp,
   updateCategory,
@@ -18,87 +13,11 @@ import {
 } from './api'
 import { BUCKETS, BUCKET_NAMES } from './types'
 import type { Bucket, Category } from './types'
-import { Card, ErrorText, Muted, Row, SectionTitle, thisMonth, useLoad } from './ui'
+import { Card, ErrorText, Muted, Row, thisMonth, useLoad } from './ui'
 
-// What goes to the accountant, the VAT of each period, the bank and card files, and the settings of the books.
-export function AccountantView({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
-  const [year, setYear] = useState(new Date().getFullYear())
-  const periods = useLoad(() => getVatPeriods(year), [year, reloadKey])
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+// The finance settings: set once, used rarely. They live in Settings ← כספים, not on the daily screen.
 
-  async function download(from: string, to: string, key: string) {
-    setBusy(key)
-    setError(null)
-    try {
-      await downloadFile(`/books/export?from=${from}&to=${to}`, `ספרים_${from}_${to}.zip`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'ההורדה נכשלה')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const label = (from: string, to: string) => {
-    const a = Number(from.slice(5, 7))
-    const b = Number(to.slice(5, 7))
-    return a === b ? monthName(a) : `${monthName(a)}–${monthName(b)}`
-  }
-
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-        {[year - 1, year, year + 1].map((y) => (
-          <button key={y} type="button" style={chipStyle(y === year)} onClick={() => setYear(y)}>
-            {y}
-          </button>
-        ))}
-      </div>
-      <ErrorText>{error ?? periods.error}</ErrorText>
-
-      <Card>
-        <Row label={`חבילה שנתית ${year}`} value="" strong />
-        <Muted>כל הקבלות, גיליון הוצאות עם מע״מ, מכירות, תקבולים, מה חסר וסיכום. נפתח באקסל.</Muted>
-        <div style={{ marginTop: 8 }}>
-          <button type="button" style={primaryButtonStyle} disabled={busy !== null} onClick={() => void download(`${year}-01-01`, `${year}-12-31`, 'year')}>
-            {busy === 'year' ? 'מכין...' : 'הורדה'}
-          </button>
-        </div>
-      </Card>
-
-      <SectionTitle>דוחות מע״מ (הערכה)</SectionTitle>
-      {periods.data?.map((p) => (
-        <Card key={p.period}>
-          <Row label={<strong>{label(p.from, p.to)}</strong>} value={p.isOpen ? <Muted>תקופה פתוחה</Muted> : ''} />
-          <Row label="מע״מ על מכירות" value={formatMoney(p.vatOnSales)} />
-          <Row label="מע״מ על הוצאות" value={formatMoney(-p.vatOnPurchases)} />
-          <Row label="לתשלום" value={formatMoney(p.owed)} />
-          <Row label="שולם" value={formatMoney(p.paid)} />
-          <Row label="נשאר" value={formatMoney(p.balance)} strong />
-          {p.expensesWithUnknownVat > 0 && <Muted>{p.expensesWithUnknownVat} הוצאות בלי מע״מ ידוע. כדאי להשלים קבלות לפני הדיווח.</Muted>}
-          <div style={{ marginTop: 8 }}>
-            <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(p.from, p.to, p.period)}>
-              {busy === p.period ? 'מכין...' : 'חבילה לרואה החשבון'}
-            </button>
-          </div>
-        </Card>
-      ))}
-      <Muted>תשלום מע״מ נרשם כהוצאה בקטגוריית "תשלום מע״מ", והוא נסגר מול התקופה שלו.</Muted>
-
-      <Bank onDone={onChanged} />
-      <BooksSettingsCard />
-      <Categories reloadKey={reloadKey} />
-
-      <div style={{ marginTop: 20 }}>
-        <button type="button" style={linkButtonStyle} onClick={() => navigate('/finances/check')}>
-          בדיקת המעבר לספרים החדשים
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function Bank({ onDone }: { onDone: () => void }) {
+export function Bank({ onDone }: { onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState<'BANK' | 'CARD'>('CARD')
   const [month, setMonth] = useState(thisMonth())
@@ -133,7 +52,6 @@ function Bank({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <SectionTitle>בנק ואשראי</SectionTitle>
       <Card>
         <Muted>רייזאפ מסתנכרן לבד כל יום. אפשר גם למשוך חודש עכשיו, או להעלות קובץ מהבנק.</Muted>
         <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
@@ -159,7 +77,7 @@ function Bank({ onDone }: { onDone: () => void }) {
   )
 }
 
-function BooksSettingsCard() {
+export function BooksSettingsCard() {
   const [months, setMonths] = useState(2)
   const [buffer, setBuffer] = useState('0')
   const [rate, setRate] = useState<number | null>(null)
@@ -186,7 +104,6 @@ function BooksSettingsCard() {
 
   return (
     <>
-      <SectionTitle>הגדרות</SectionTitle>
       <Card>
         <Row label="שיעור מע״מ" value={rate === null ? '' : `${rate}%`} />
         <Muted>נלקח מהגדרות התמחור.</Muted>
@@ -206,7 +123,7 @@ function BooksSettingsCard() {
   )
 }
 
-function Categories({ reloadKey }: { reloadKey: number }) {
+export function Categories({ reloadKey }: { reloadKey: number }) {
   const { data, error, reload } = useLoad(() => getCategories(), [reloadKey])
   const [newName, setNewName] = useState('')
   const [newBucket, setNewBucket] = useState<Bucket>('OPERATIONS')
@@ -224,7 +141,6 @@ function Categories({ reloadKey }: { reloadKey: number }) {
 
   return (
     <>
-      <SectionTitle>קטגוריות</SectionTitle>
       <Card>
         <Muted>כל קטגוריה שייכת לאחד מארבעת הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק ורשויות.</Muted>
         <ErrorText>{error ?? actionError}</ErrorText>

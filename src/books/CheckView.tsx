@@ -61,6 +61,11 @@ export function CheckView() {
                 להריץ את ההעברה
               </button>
             )}
+            {data.ran && data.documentsWithoutHash > 0 && (
+              <button type="button" style={secondaryButtonStyle} disabled={busy} onClick={() => void act(runMigration)}>
+                {busy ? 'משלים...' : `להשלים ${data.documentsWithoutHash} סימני זיהוי`}
+              </button>
+            )}
             {data.filesNotInBooks > 0 && (
               <button type="button" style={secondaryButtonStyle} disabled={busy} onClick={() => void act(adoptFiles)}>
                 לצרף את הקבצים העזובים לתיבה

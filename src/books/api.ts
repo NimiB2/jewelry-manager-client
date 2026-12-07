@@ -126,6 +126,7 @@ export const createSupplier = (s: SaveSupplier) => apiJson<Supplier>('/suppliers
 export const updateSupplier = (id: string, s: SaveSupplier) => apiJson<Supplier>(`/suppliers/${id}`, put(s))
 export const confirmSupplier = (id: string) => apiJson<void>(`/suppliers/${id}/confirm`, post())
 export const mergeSuppliers = (targetId: string, sourceIds: string[]) => apiJson<Supplier>('/suppliers/merge', post({ targetId, sourceIds }))
+export const markSuppliersDifferent = (ids: string[]) => apiJson<void>('/suppliers/different', post({ ids }))
 export const deleteSupplier = (id: string) => apiJson<void>(`/suppliers/${id}`, { method: 'DELETE' })
 
 export const getCategories = () => apiJson<Category[]>('/categories')

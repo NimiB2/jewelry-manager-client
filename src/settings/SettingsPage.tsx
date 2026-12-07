@@ -6,6 +6,7 @@ import { type FeesItemsRecord } from './FeesForm'
 import { PricingSettingsPage } from './PricingSettingsPage'
 import { PersonalSettingsPage } from './PersonalSettingsPage'
 import { type ProductAdditionType } from './ProductAdditionsForm'
+import { FinanceSettings } from '../books/FinanceSettings'
 
 type SettingsData = {
   materials?: MaterialsRecord
@@ -30,12 +31,18 @@ type SettingsRow = {
   data: SettingsData
 }
 
-type Tab = 'pricing' | 'personal'
+type Tab = 'pricing' | 'personal' | 'finances'
+
+// "#/settings?tab=finances" opens a tab directly.
+function tabFromUrl(): Tab {
+  const tab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab')
+  return tab === 'personal' || tab === 'finances' ? tab : 'pricing'
+}
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<SettingsRow | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('pricing')
+  const [tab, setTab] = useState<Tab>(tabFromUrl)
 
   useEffect(() => {
     apiFetch('/settings')
@@ -69,6 +76,13 @@ export function SettingsPage() {
         >
           הגדרות אישיות
         </button>
+        <button
+          type="button"
+          onClick={() => setTab('finances')}
+          style={{ ...segmentButtonStyle, ...(tab === 'finances' ? segmentButtonActiveStyle : {}) }}
+        >
+          כספים
+        </button>
       </div>
 
       {/* Both tabs stay mounted and are only hidden: unmounting would rebuild the forms from
@@ -91,6 +105,8 @@ export function SettingsPage() {
           taskCategories={settings.data.taskCategories ?? []}
         />
       </div>
+      {/* Loaded only when opened: it reads the books, not the settings fetched above. */}
+      {tab === 'finances' && <FinanceSettings />}
     </div>
   )
 }

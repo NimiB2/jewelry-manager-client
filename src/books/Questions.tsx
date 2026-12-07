@@ -30,17 +30,18 @@ import { ExpenseEditor } from './ExpenseEditor'
 import { SupplierPicker } from './SupplierPicker'
 import { BUCKETS, BUCKET_NAMES } from './types'
 import type { Category, Expense, InboxItem, Supplier } from './types'
-import { Card, ErrorText, Muted, Sheet, useLoad } from './ui'
+import { ErrorText, Muted, Sheet, useLoad } from './ui'
 
-// The one place she decides. Everything the system could settle by itself is not here.
-export function InboxView({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
-  const { data, error, reload } = useLoad(() => getInbox(), [reloadKey])
+// What only she can decide, one question at a time, in plain words. With nothing to ask, it is not shown at all.
+export function Questions({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
+  const { data, reload } = useLoad(() => getInbox(), [reloadKey])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [skipped, setSkipped] = useState<string[]>([])
   const [editing, setEditing] = useState<Expense | null>(null)
   const [charge, setCharge] = useState<InboxItem | null>(null)
   const [receipt, setReceipt] = useState<InboxItem | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     void getSuppliers().then(setSuppliers)
@@ -48,58 +49,49 @@ export function InboxView({ reloadKey, onChanged }: { reloadKey: number; onChang
   }, [reloadKey])
 
   function done() {
+    setError(null)
     reload()
     onChanged()
     void getSuppliers().then(setSuppliers)
   }
 
   async function act(action: () => Promise<unknown>) {
-    setActionError(null)
+    setError(null)
     try {
       await action()
       done()
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'הפעולה נכשלה')
+      setError(err instanceof Error ? err.message : 'זה לא הצליח, אפשר לנסות שוב')
     }
   }
 
-  const openExpense = (id: string) => void getExpense(id).then(setEditing)
+  if (!data || data.items.length === 0) return null
+
+  // Skipped questions go to the end of the line, so the next one shows.
+  const ordered = [...data.items.filter((i) => !skipped.includes(i.key)), ...data.items.filter((i) => skipped.includes(i.key))]
+  const item = ordered[0]
+  const rest = ordered.length - 1
 
   return (
-    <div>
-      <ErrorText>{error}</ErrorText>
-      <ErrorText>{actionError}</ErrorText>
-      {data && data.items.length === 0 && (
-        <Card style={{ textAlign: 'center', padding: 24 }}>
-          <div style={{ fontSize: 28 }}>✓</div>
-          <div style={{ fontWeight: 700 }}>הכל מסודר</div>
-          <Muted>אין כרגע שום דבר שמחכה להחלטה.</Muted>
-        </Card>
-      )}
-      {data?.items.map((item) => (
-        <Card key={item.key}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{item.title}</div>
-              <Muted>
-                {item.detail}
-                {item.date ? ` · ${formatOrderDate(item.date)}` : ''}
-              </Muted>
-            </div>
-            {item.amount !== null && <div style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatMoney(item.amount)}</div>}
-          </div>
-          <div style={actionsStyle}>
-            <Actions
-              item={item}
-              suppliers={suppliers}
-              act={act}
-              openExpense={openExpense}
-              onCharge={() => setCharge(item)}
-              onReceipt={() => setReceipt(item)}
-            />
-          </div>
-        </Card>
-      ))}
+    <div style={boxStyle}>
+      <div style={{ color: 'var(--warning)', fontWeight: 600, marginBottom: 8 }}>{ordered.length === 1 ? 'שאלה אחת קטנה' : 'כמה שאלות קטנות'}</div>
+      <div style={questionStyle}>
+        <Question
+          item={item}
+          suppliers={suppliers}
+          act={act}
+          openExpense={(id) => void getExpense(id).then(setEditing)}
+          onCharge={() => setCharge(item)}
+          onReceipt={() => setReceipt(item)}
+        />
+        <ErrorText>{error}</ErrorText>
+        {ordered.length > 1 && (
+          <button type="button" style={{ ...linkButtonStyle, marginTop: 6 }} onClick={() => setSkipped((s) => [...s.filter((k) => k !== item.key), item.key])}>
+            אחר כך
+          </button>
+        )}
+      </div>
+      {rest > 0 && <div style={{ fontSize: 13, color: 'var(--warning)', marginTop: 8, textAlign: 'center' }}>ועוד {rest} אחרי זו</div>}
 
       {editing && (
         <ExpenseEditor
@@ -139,7 +131,7 @@ export function InboxView({ reloadKey, onChanged }: { reloadKey: number; onChang
   )
 }
 
-type ActionsProps = {
+type QuestionProps = {
   item: InboxItem
   suppliers: Supplier[]
   act: (action: () => Promise<unknown>) => Promise<void>
@@ -148,58 +140,59 @@ type ActionsProps = {
   onReceipt: () => void
 }
 
-function Actions({ item, suppliers, act, openExpense, onCharge, onReceipt }: ActionsProps) {
+const money = (n: number | null) => formatMoney(n ?? 0)
+
+function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: QuestionProps) {
   const [always, setAlways] = useState(false)
   const [target, setTarget] = useState('')
   const [budget, setBudgetValue] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
+  const date = item.date ? formatOrderDate(item.date) : ''
 
   switch (item.kind) {
     case 'CHARGE':
       return (
         <>
+          <Ask text={`ראיתי חיוב של ${money(item.amount)} מ"${item.title}"`} sub={`${date} · מה זה היה?`} />
           {item.candidates?.map((c) => (
-            <button key={c.id} type="button" style={secondaryButtonStyle} onClick={() => void act(() => linkChargeTo(item.lineId!, c.id))}>
-              זו {c.supplierName ?? c.description} ({formatOrderDate(c.date)})
-            </button>
+            <Choice key={c.id} primary onClick={() => void act(() => linkChargeTo(item.lineId!, c.id))}>
+              התשלום של {c.supplierName ?? c.description} ({formatOrderDate(c.date)})
+            </Choice>
           ))}
-          <button type="button" style={primaryButtonStyle} onClick={onCharge}>
-            מה זה?
-          </button>
-          <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => chargeAsDraw(item.lineId!))}>
-            משיכת משכורת
-          </button>
-          <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => ignoreCharge(item.lineId!, always))}>
-            לא הוצאה
-          </button>
-          <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> תמיד לגורם הזה
+          <Choice primary={!item.candidates?.length} onClick={onCharge}>
+            הוצאה של העסק
+          </Choice>
+          <Choice onClick={() => void act(() => chargeAsDraw(item.lineId!))}>משכורת שמשכתי</Choice>
+          <Choice onClick={() => void act(() => ignoreCharge(item.lineId!, always))}>לא קשור להוצאות</Choice>
+          <label style={checkStyle}>
+            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא קשור" גם בפעמים הבאות
           </label>
         </>
       )
     case 'OLDER_CHARGES':
       return (
-        <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => ignoreOlder(item.date!))}>
-          לסמן את כולם כלא רלוונטיים
-        </button>
+        <>
+          <Ask text={item.title} sub="מלפני שהתחלנו לסדר את הספרים." />
+          <Choice primary onClick={() => void act(() => ignoreOlder(item.date!))}>
+            לא צריך אותם, לסמן את כולם
+          </Choice>
+        </>
       )
     case 'RECEIPT_NEEDS_DETAILS':
       return (
         <>
-          <button type="button" style={secondaryButtonStyle} onClick={() => void openDocument(item.documentId!)}>
-            צפייה
-          </button>
-          <button type="button" style={primaryButtonStyle} onClick={onReceipt}>
-            השלמת פרטים
-          </button>
-          <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => dismissDocument(item.documentId!))}>
-            לא צריך
-          </button>
+          <Ask text="לא הצלחתי לקרוא קבלה" sub="אפשר להסתכל עליה ולכתוב את הסכום." />
+          <Choice primary onClick={onReceipt}>
+            להשלים את הפרטים
+          </Choice>
+          <Choice onClick={() => void openDocument(item.documentId!)}>להסתכל על הקבלה</Choice>
+          <Choice onClick={() => void act(() => dismissDocument(item.documentId!))}>לא צריך אותה</Choice>
         </>
       )
     case 'MISSING_RECEIPT':
       return (
         <>
+          <Ask text={`חסרה קבלה ל"${item.title}"`} sub={`${money(item.amount)} · ${date}`} />
           <input
             ref={fileInput}
             type="file"
@@ -210,28 +203,30 @@ function Actions({ item, suppliers, act, openExpense, onCharge, onReceipt }: Act
               if (file) void act(() => uploadReceiptTo(item.expenseId!, file))
             }}
           />
-          <button type="button" style={primaryButtonStyle} onClick={() => fileInput.current?.click()}>
-            צירוף קבלה
-          </button>
-          <button type="button" style={secondaryButtonStyle} onClick={() => openExpense(item.expenseId!)}>
-            פתיחה
-          </button>
+          <Choice primary onClick={() => fileInput.current?.click()}>
+            לצלם או לצרף קבלה
+          </Choice>
+          <Choice onClick={() => openExpense(item.expenseId!)}>אין לזה קבלה</Choice>
         </>
       )
     case 'AWAITING_CHARGE':
       return (
-        <button type="button" style={secondaryButtonStyle} onClick={() => openExpense(item.expenseId!)}>
-          פתיחה (אפשר לסמן ששולם במזומן)
-        </button>
+        <>
+          <Ask text={`התשלום ל"${item.title}" עוד לא הופיע בבנק`} sub={`${money(item.amount)} · ${date}`} />
+          <Choice primary onClick={() => openExpense(item.expenseId!)}>
+            שילמתי במזומן או בדרך אחרת
+          </Choice>
+        </>
       )
     case 'NEW_SUPPLIER':
       return (
         <>
-          <button type="button" style={primaryButtonStyle} onClick={() => void act(() => confirmSupplier(item.supplierId!))}>
-            ספק חדש, לאשר
-          </button>
-          <select value={target} onChange={(e) => setTarget(e.target.value)} style={{ ...selectStyle, minWidth: 160 }} aria-label="איחוד עם ספק קיים">
-            <option value="">זה ספק קיים...</option>
+          <Ask text={`ספק חדש: "${item.title}"`} sub="הוא חדש, או שהוא ספק שכבר יש לך?" />
+          <Choice primary onClick={() => void act(() => confirmSupplier(item.supplierId!))}>
+            ספק חדש
+          </Choice>
+          <select value={target} onChange={(e) => setTarget(e.target.value)} style={{ ...selectStyle, width: '100%', marginTop: 6 }} aria-label="ספק קיים">
+            <option value="">זה ספק שכבר יש לי...</option>
             {suppliers
               .filter((s) => s.id !== item.supplierId && !s.isProvisional)
               .map((s) => (
@@ -241,9 +236,7 @@ function Actions({ item, suppliers, act, openExpense, onCharge, onReceipt }: Act
               ))}
           </select>
           {target && (
-            <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => mergeSuppliers(target, [item.supplierId!]))}>
-              לאחד
-            </button>
+            <Choice onClick={() => void act(() => mergeSuppliers(target, [item.supplierId!]))}>לחבר אליו</Choice>
           )}
         </>
       )
@@ -251,63 +244,79 @@ function Actions({ item, suppliers, act, openExpense, onCharge, onReceipt }: Act
       const other = item.candidates?.[0]
       return (
         <>
+          <Ask text="נראה שאותה הוצאה נרשמה פעמיים" sub={`${item.title} · ${money(item.amount)}${other ? ` · וגם ${formatOrderDate(other.date)}` : ''}`} />
           {other && (
-            <Muted style={{ width: '100%' }}>
-              דומה ל: {other.supplierName ?? other.description} · {formatMoney(other.amount)} · {formatOrderDate(other.date)}
-            </Muted>
+            <Choice primary onClick={() => void act(() => mergeInto(item.expenseId!, other.id))}>
+              נכון, להשאיר אחת
+            </Choice>
           )}
-          {other && (
-            <button type="button" style={primaryButtonStyle} onClick={() => void act(() => mergeInto(item.expenseId!, other.id))}>
-              אותה הוצאה, לאחד
-            </button>
-          )}
-          <button type="button" style={secondaryButtonStyle} onClick={() => void act(() => notDuplicate(item.expenseId!))}>
-            הוצאות שונות
-          </button>
+          <Choice onClick={() => void act(() => notDuplicate(item.expenseId!))}>אלה שתי הוצאות שונות</Choice>
         </>
       )
     }
     case 'RECURRING_MISSING':
       return (
         <>
-          <button type="button" style={primaryButtonStyle} onClick={() => void act(() => markRecurringPaid(item.chargeId!, item.date!, null))}>
-            שולם
-          </button>
-          <button type="button" style={secondaryButtonStyle} onClick={() => navigate('/finances/recurring')}>
-            לקבועות
-          </button>
+          <Ask text={`"${item.title}" לא הגיע`} sub={`בדרך כלל ${money(item.amount)} ב-${date}`} />
+          <Choice primary onClick={() => void act(() => markRecurringPaid(item.chargeId!, item.date!, null))}>
+            שילמתי
+          </Choice>
         </>
       )
     case 'MARKETING_BUDGET':
       return (
         <>
-          <input inputMode="decimal" value={budget} onChange={(e) => setBudgetValue(e.target.value)} placeholder="סכום" style={{ ...fieldInputStyle, maxWidth: 140 }} />
-          <button type="button" style={primaryButtonStyle} onClick={() => Number(budget) >= 0 && budget !== '' && void act(() => setBudget(item.period!, Number(budget)))}>
-            שמירה
-          </button>
+          <Ask text="כמה תרצי להוציא על שיווק החודש?" sub="אכתוב לך כמה נשאר כל הזמן." />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input inputMode="decimal" value={budget} onChange={(e) => setBudgetValue(e.target.value)} placeholder="סכום" style={fieldInputStyle} />
+            <button type="button" style={primaryButtonStyle} onClick={() => budget !== '' && Number(budget) >= 0 && void act(() => setBudget(item.period!, Number(budget)))}>
+              שמירה
+            </button>
+          </div>
         </>
       )
     case 'VAT_PERIOD_DUE':
       return (
-        <button type="button" style={secondaryButtonStyle} onClick={() => navigate('/finances/accountant')}>
-          לדוח המע״מ
-        </button>
+        <>
+          <Ask text={`${item.title}: לשלם בערך ${money(item.amount)}`} sub="הסכום בחבילה לרואה החשבון." />
+          <Choice primary onClick={() => navigate('/finances/reports')}>
+            לדוחות
+          </Choice>
+        </>
       )
     case 'DELETED_ORDER_WITH_PAYMENT':
       return (
         <>
-          <button
-            type="button"
-            style={primaryButtonStyle}
+          <Ask text={`${item.title} נמחקה`} sub={`אבל התקבל עליה ${money(item.amount)}. הכסף הוחזר?`} />
+          <Choice
+            primary
             onClick={() => void act(() => addPayment(item.orderId!, { date: todayIso(), amount: item.amount!, kind: 'REFUND', method: 'OTHER', note: 'החזר על הזמנה שנמחקה' }))}
           >
-            הכסף הוחזר ללקוחה
-          </button>
+            כן, הכסף הוחזר
+          </Choice>
+          <Choice onClick={() => navigate(`/orders/${item.orderId}`)}>לפתוח את ההזמנה</Choice>
         </>
       )
     default:
       return null
   }
+}
+
+function Ask({ text, sub }: { text: string; sub?: string }) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ fontSize: 16, overflowWrap: 'anywhere' }}>{text}</div>
+      {sub && <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>{sub}</div>}
+    </div>
+  )
+}
+
+function Choice({ children, onClick, primary }: { children: React.ReactNode; onClick: () => void; primary?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} style={{ ...(primary ? primaryButtonStyle : secondaryButtonStyle), width: '100%', marginTop: 6, minHeight: 48 }}>
+      {children}
+    </button>
+  )
 }
 
 function CategorySelect({ categories, value, onChange }: { categories: Category[]; value: string; onChange: (v: string) => void }) {
@@ -449,4 +458,6 @@ function ReceiptDetailsSheet({ item, suppliers, categories, onClose, onSaved }: 
   )
 }
 
-const actionsStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 }
+const boxStyle: React.CSSProperties = { border: '1px solid var(--warning)', background: 'var(--warning-bg)', borderRadius: 14, padding: 12, marginBottom: 14 }
+const questionStyle: React.CSSProperties = { background: 'var(--surface)', borderRadius: 10, padding: 12 }
+const checkStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 13, color: 'var(--text-muted)' }

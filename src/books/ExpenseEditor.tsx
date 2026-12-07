@@ -255,11 +255,17 @@ export function ExpenseEditor({ expense, onClose, onSaved }: Props) {
           </button>
 
           <h3 style={{ fontSize: 15, margin: '18px 0 6px' }}>חיובים בבנק ובאשראי</h3>
+          {current.charges.length > 0 && current.charged < current.amount - 0.01 && (
+            <Muted>
+              {installmentsText(current) ?? `שולמו ${formatMoney(current.charged)} מתוך ${formatMoney(current.amount)}`}. השאר יתחבר לבד כשיגיע.
+            </Muted>
+          )}
           {current.charges.length === 0 && <Muted>{current.paidOutsideBank ? 'שולמה מחוץ לחשבון.' : 'החיוב עוד לא הגיע. הוא יתחבר לבד כשיגיע.'}</Muted>}
           {current.charges.map((c) => (
             <div key={c.lineId} style={evidenceRow}>
               <span>
                 {formatOrderDate(c.date)} · {c.description} · {formatMoney(c.linkedAmount)}
+                {c.installmentNumber && c.installmentTotal ? ` · תשלום ${c.installmentNumber} מתוך ${c.installmentTotal}` : ''}
                 <Muted> ({c.source === 'CARD' ? 'אשראי' : 'בנק'})</Muted>
               </span>
               <button type="button" style={linkButtonStyle} onClick={() => void act(() => unlinkCharge(current.id, c.lineId))}>
@@ -319,6 +325,12 @@ export function ExpenseEditor({ expense, onClose, onSaved }: Props) {
       )}
     </Sheet>
   )
+}
+
+// "Paid 3 of 12" when the charges are installments.
+function installmentsText(e: Expense): string | null {
+  const total = e.charges.find((c) => c.installmentTotal)?.installmentTotal
+  return total ? `שולמו ${e.charges.length} תשלומים מתוך ${total}` : null
 }
 
 const checkStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 14 }

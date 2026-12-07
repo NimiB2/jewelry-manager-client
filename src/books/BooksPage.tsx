@@ -2,16 +2,13 @@ import { useState } from 'react'
 import { subItemsOf } from '../shell/navItems'
 import { SubNav } from '../shell/SubNav'
 import type { BooksView } from '../shell/useRoute'
-import { AccountantView } from './AccountantView'
-import { CheckView } from './CheckView'
 import { ExpensesView } from './ExpensesView'
-import { InboxView } from './InboxView'
 import { MonthView } from './MonthView'
 import { ReceiptUpload } from './ReceiptUpload'
-import { RecurringView } from './RecurringView'
-import { SuppliersView } from './SuppliersView'
+import { ReportsView } from './ReportsView'
 
-// The books: one screen per question she has, and one main action (a new receipt) on all of them.
+// The books: three screens and one main action (a new receipt) on all of them. Everything that is set once
+// lives in Settings ← כספים.
 export function BooksPage({ view }: { view: BooksView }) {
   // Any change anywhere refreshes the view that is open, so the numbers never go stale.
   const [reloadKey, setReloadKey] = useState(0)
@@ -22,15 +19,11 @@ export function BooksPage({ view }: { view: BooksView }) {
       <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
       <SubNav items={subItemsOf('finances', { page: 'finances', view })} />
       <div style={{ marginTop: 10 }}>
-        {view === 'month' && <MonthView reloadKey={reloadKey} />}
+        {view === 'month' && <MonthView reloadKey={reloadKey} onChanged={changed} />}
         {view === 'expenses' && <ExpensesView reloadKey={reloadKey} onChanged={changed} />}
-        {view === 'inbox' && <InboxView reloadKey={reloadKey} onChanged={changed} />}
-        {view === 'recurring' && <RecurringView reloadKey={reloadKey} onChanged={changed} />}
-        {view === 'suppliers' && <SuppliersView reloadKey={reloadKey} onChanged={changed} />}
-        {view === 'accountant' && <AccountantView reloadKey={reloadKey} onChanged={changed} />}
-        {view === 'check' && <CheckView />}
+        {view === 'reports' && <ReportsView reloadKey={reloadKey} />}
       </div>
-      {view !== 'check' && <ReceiptUpload onDone={changed} />}
+      <ReceiptUpload onDone={changed} />
     </div>
   )
 }
