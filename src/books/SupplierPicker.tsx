@@ -14,32 +14,48 @@ type Props = {
 // inbox to be confirmed or merged.
 export function SupplierPicker({ suppliers, supplierId, name, onChange }: Props) {
   const [open, setOpen] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const text = name.trim().toLowerCase()
-
-  const matches = useMemo(() => {
-    // Old suppliers stay out of the way until she types their name.
-    if (text.length === 0) return suppliers.filter((s) => !s.isArchived).slice(0, 8)
-    return suppliers
-      .filter((s) => s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
-      .slice(0, 8)
-  }, [suppliers, text])
 
   const exact = suppliers.find((s) => s.id === supplierId)
 
+  const matches = useMemo(() => {
+    const byName = (a: Supplier, b: Supplier) => a.name.localeCompare(b.name, 'he')
+    // Nothing typed, or a supplier already chosen: her whole list, A to Z (old suppliers only when searched).
+    if (showAll || text.length === 0 || exact) return suppliers.filter((s) => !s.isArchived).sort(byName)
+    return suppliers
+      .filter((s) => s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
+      .sort(byName)
+  }, [suppliers, text, exact, showAll])
+
   return (
     <div style={{ position: 'relative' }}>
-      <input
-        value={name}
-        onChange={(e) => {
-          onChange({ supplierId: null, name: e.target.value })
-          setOpen(true)
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="שם הספק"
-        aria-label="ספק"
-        style={fieldInputStyle}
-      />
+      <div style={{ display: 'flex', gap: 6 }}>
+        <input
+          value={name}
+          onChange={(e) => {
+            onChange({ supplierId: null, name: e.target.value })
+            setShowAll(false)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          placeholder="חיפוש ספק"
+          aria-label="ספק"
+          style={fieldInputStyle}
+        />
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setShowAll(true)
+            setOpen((o) => !o || !showAll)
+          }}
+          style={allButtonStyle}
+        >
+          כל הספקים ▾
+        </button>
+      </div>
       {!exact && text.length > 0 && !matches.some((s) => s.name.toLowerCase() === text) && (
         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>ספק חדש: יופיע בתיבה לאישור או לאיחוד</div>
       )}
@@ -52,6 +68,7 @@ export function SupplierPicker({ suppliers, supplierId, name, onChange }: Props)
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 onChange({ supplierId: s.id, name: s.name })
+                setShowAll(false)
                 setOpen(false)
               }}
               style={itemStyle}
@@ -66,6 +83,17 @@ export function SupplierPicker({ suppliers, supplierId, name, onChange }: Props)
   )
 }
 
+const allButtonStyle: React.CSSProperties = {
+  whiteSpace: 'nowrap',
+  padding: '0 10px',
+  border: '1px solid var(--border)',
+  borderRadius: 8,
+  background: 'var(--surface)',
+  color: 'var(--text)',
+  fontSize: 14,
+  cursor: 'pointer',
+}
+
 const listStyle: React.CSSProperties = {
   position: 'absolute',
   insetInline: 0,
@@ -75,7 +103,7 @@ const listStyle: React.CSSProperties = {
   border: '1px solid var(--border)',
   borderRadius: 8,
   boxShadow: 'var(--shadow)',
-  maxHeight: 240,
+  maxHeight: 300,
   overflowY: 'auto',
 }
 

@@ -341,7 +341,9 @@ function CategorySelect({ categories, value, onChange }: { categories: Category[
 
 // "What is this charge?": a supplier (picked or new), a category, and whether it ever has a receipt.
 function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: InboxItem; suppliers: Supplier[]; categories: Category[]; onClose: () => void; onSaved: () => void }) {
-  const [supplier, setSupplier] = useState<{ supplierId: string | null; name: string }>({ supplierId: null, name: item.title })
+  // The bank's text is not a supplier name ("PAYBOX"), so she picks from her list; a new one only on purpose.
+  const [supplier, setSupplier] = useState<{ supplierId: string | null; name: string }>({ supplierId: null, name: '' })
+  const [newOnPurpose, setNewOnPurpose] = useState(false)
   const [categoryId, setCategoryId] = useState('')
   const [description, setDescription] = useState('')
   const [noReceipt, setNoReceipt] = useState(false)
@@ -353,7 +355,10 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
     if (chosen?.defaultCategoryId && !categoryId) setCategoryId(chosen.defaultCategoryId)
   }, [supplier, suppliers, categoryId])
 
+  const typedNew = !supplier.supplierId && supplier.name.trim().length > 0
+
   async function save() {
+    if (typedNew && !newOnPurpose) return setError('בחר ספק מהרשימה, או סמן שזה באמת ספק חדש')
     try {
       await chargeAsExpense(item.lineId!, {
         supplierId: supplier.supplierId,
@@ -373,8 +378,23 @@ function ChargeSheet({ item, suppliers, categories, onClose, onSaved }: { item: 
   return (
     <Sheet title={`${item.title} · ${formatMoney(item.amount ?? 0)}`} onClose={onClose}>
       <label style={fieldLabelStyle}>ספק</label>
-      <SupplierPicker suppliers={suppliers} supplierId={supplier.supplierId} name={supplier.name} onChange={setSupplier} />
-      <Muted>השם בבנק יישמר לספק, והחיוב הבא שלו יזוהה לבד.</Muted>
+      <Muted>בבנק כתוב: {item.title}</Muted>
+      <SupplierPicker
+        suppliers={suppliers}
+        supplierId={supplier.supplierId}
+        name={supplier.name}
+        onChange={(s) => {
+          setSupplier(s)
+          setNewOnPurpose(false)
+          setError(null)
+        }}
+      />
+      {typedNew && (
+        <label style={{ display: 'flex', gap: 8, marginTop: 6, fontSize: 14 }}>
+          <input type="checkbox" checked={newOnPurpose} onChange={(e) => setNewOnPurpose(e.target.checked)} /> זה ספק חדש שעוד לא ברשימה
+        </label>
+      )}
+      <Muted>השם בבנק יישמר לספק, והחיוב הבא שלו יזוהה לבד (חוץ מביט ופייבוקס).</Muted>
       <label style={{ ...fieldLabelStyle, marginTop: 10 }}>קטגוריה</label>
       <CategorySelect categories={categories} value={categoryId} onChange={setCategoryId} />
       <label style={{ ...fieldLabelStyle, marginTop: 10 }}>מה זה (לא חובה)</label>
