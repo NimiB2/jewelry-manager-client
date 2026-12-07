@@ -63,6 +63,8 @@ type ChargeAsExpenseBody = Parameters<typeof chargeAsExpense>[1]
 export const chargesAsExpenses = (lineIds: string[], expense: ChargeAsExpenseBody) =>
   apiJson<{ done: number }>('/books/charges/group/expense', post({ lineIds, expense }))
 export const ignoreCharges = (lineIds: string[], alwaysForThisPayee: boolean) => apiJson<void>('/books/charges/group/ignore', post({ lineIds, alwaysForThisPayee }))
+export const noReceipt = (expenseId: string, alwaysForThisPayee: boolean) =>
+  apiJson<void>(`/books/expenses/${expenseId}/no-receipt`, post({ alwaysForThisPayee }))
 export const notBusiness = (expenseId: string, alwaysForThisPayee: boolean) =>
   apiJson<void>(`/books/expenses/${expenseId}/not-business`, post({ alwaysForThisPayee }))
 export const chargeAsDraw = (lineId: string) => apiJson<void>(`/books/charges/${lineId}/draw`, post())

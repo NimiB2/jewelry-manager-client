@@ -23,6 +23,7 @@ import {
   markRecurringPaid,
   mergeInto,
   mergeSuppliers,
+  noReceipt,
   notBusiness,
   notDuplicate,
   openDocument,
@@ -230,14 +231,14 @@ function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: Qu
           <Choice primary hint="יש לך קבלה: מצלמים או בוחרים קובץ" onClick={() => fileInput.current?.click()}>
             לצלם או לצרף קבלה
           </Choice>
-          <Choice hint="הוצאה של העסק שאין עליה קבלה (ביטוח, עמלה, מס)" onClick={() => openExpense(item.expenseId!)}>
+          <Choice hint="הוצאה של העסק שאין עליה קבלה (ביטוח, עמלה, מס)" onClick={() => void act(() => noReceipt(item.expenseId!, always))}>
             אין לזה קבלה
           </Choice>
           <Choice hint="משהו פרטי שירד מהחשבון: יוצא מההוצאות" onClick={() => void act(() => notBusiness(item.expenseId!, always))}>
             זה לא של העסק
           </Choice>
           <label style={checkStyle}>
-            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> "לא של העסק" גם לחיובים הבאים שלו
+            <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> התשובה נכונה גם לחיובים הבאים של הספק הזה
           </label>
         </>
       )
