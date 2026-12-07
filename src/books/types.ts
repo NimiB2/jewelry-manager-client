@@ -314,3 +314,14 @@ export type TidyPreview = {
     chargesAmbiguous: number
   }
 }
+
+export type TidyResult = {
+  categoriesFilled: number
+  suppliersLearned: number
+  chargesLinked: number
+  merged: number
+  expensesFromCharges: number
+  chargesIgnored: number
+  skipped: number
+  leftAsQuestions: number
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { adoptFiles, getMigration, getTidyPreview, reReadReceipts, runMigration } from './api'
-import type { MigrationStatus } from './types'
+import { adoptFiles, applyTidy, getMigration, getTidyPreview, reReadReceipts, runMigration } from './api'
+import type { MigrationStatus, TidyResult } from './types'
 import { Card, ErrorText, Muted, Row, SectionTitle, useLoad } from './ui'
 
 // The move from the first expenses model, checked from inside the app: every old receipt must be here.
@@ -95,10 +95,30 @@ export function CheckView() {
 
 // How messy the books are, year by year, and what the automatic tidy-up would do. Only a look: nothing changes.
 function TidyPreviewCard() {
-  const { data, error } = useLoad(() => getTidyPreview(), [])
+  const { data, error, reload } = useLoad(() => getTidyPreview(), [])
+  const [confirming, setConfirming] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<TidyResult | null>(null)
+  const [runError, setRunError] = useState<string | null>(null)
+
+  async function run() {
+    setRunning(true)
+    setRunError(null)
+    try {
+      setResult(await applyTidy())
+      setConfirming(false)
+      reload()
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'הסידור נכשל')
+    } finally {
+      setRunning(false)
+    }
+  }
+
   if (error) return <ErrorText>{error}</ErrorText>
   if (!data) return <Muted>סופר...</Muted>
   const a = data.actions
+  const anything = a.categoryFills + a.supplierDefaults + a.chargeLinks + a.merges + a.expensesFromCharges + a.ignoredCharges > 0
 
   return (
     <>
@@ -131,7 +151,29 @@ function TidyPreviewCard() {
           <Row label="יישארו שאלה: חיובים בלי ספק מוכר" value={a.chargesUnknownPayee} />
           <Row label="יישארו שאלה: חיובים עם יותר מהתאמה אחת" value={a.chargesAmbiguous} />
         </div>
-        <Muted>זו רק תצוגה, עוד לא השתנה כלום. שום ספק חדש לא נוצר ושום קבלה לא נמחקת.</Muted>
+        <Muted>שום ספק חדש לא נוצר ושום קבלה לא נמחקת. מה שלא בטוח נשאר שאלה בתיבה.</Muted>
+        {result && (
+          <p style={{ fontSize: 14, color: 'var(--success)' }}>
+            סודר ✓ {result.categoriesFilled} קטגוריות · {result.chargesLinked} חיובים חוברו · {result.merged} כפולות אוחדו · {result.expensesFromCharges} הוצאות מחיובים
+            {result.skipped > 0 ? ` · ${result.skipped} דולגו` : ''}
+          </p>
+        )}
+        <ErrorText>{runError}</ErrorText>
+        {anything && !confirming && (
+          <button type="button" style={{ ...primaryButtonStyle, width: '100%', marginTop: 10 }} onClick={() => setConfirming(true)}>
+            לסדר עכשיו
+          </button>
+        )}
+        {confirming && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button type="button" style={{ ...primaryButtonStyle, flex: 1 }} disabled={running} onClick={() => void run()}>
+              {running ? 'מסדר...' : 'כן, לסדר'}
+            </button>
+            <button type="button" style={secondaryButtonStyle} disabled={running} onClick={() => setConfirming(false)}>
+              ביטול
+            </button>
+          </div>
+        )}
       </Card>
     </>
   )

@@ -10,6 +10,7 @@ import type {
   InboxItem,
   MigrationStatus,
   TidyPreview,
+  TidyResult,
   Month,
   Occurrence,
   OrderPayments,
@@ -185,6 +186,7 @@ export const syncRiseUp = (month: string) =>
 
 // ── The move to the new books ──
 export const getTidyPreview = () => apiJson<TidyPreview>('/books/tidy')
+export const applyTidy = () => apiJson<TidyResult>('/books/tidy/apply', post())
 export const getMigration = () => apiJson<MigrationStatus>('/books/migration')
 export const runMigration = () => apiJson<MigrationStatus>('/books/migration/run', post())
 export const adoptFiles = () => apiJson<MigrationStatus>('/books/migration/adopt-files', post())
