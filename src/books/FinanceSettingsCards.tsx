@@ -168,9 +168,10 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
             )
             if (typeof section === 'string') return group(section)
             return (
-              <div key={section.title} style={{ marginTop: 16 }}>
+              <div key={section.title} style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px', background: 'var(--canvas)' }}>
                 <div style={{ fontSize: 16, fontWeight: 700 }}>{section.title}</div>
-                <div style={{ borderInlineStart: '2px solid var(--border)', paddingInlineStart: 10 }}>{section.buckets.map(group)}</div>
+                <Muted>כולל שני סעיפים: {section.buckets.map((b) => BUCKET_NAMES[b]).join(' ו')}</Muted>
+                {section.buckets.map(group)}
               </div>
             )
           })}
