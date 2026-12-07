@@ -9,6 +9,7 @@ import type {
   IntakeResult,
   InboxItem,
   MigrationStatus,
+  TidyPreview,
   Month,
   Occurrence,
   OrderPayments,
@@ -183,6 +184,7 @@ export const syncRiseUp = (month: string) =>
   apiJson<{ added: number; alreadyKnown: number; ignored: number; pending: number; autoMatched: number }>(`/riseup/sync?month=${month}`, post())
 
 // ── The move to the new books ──
+export const getTidyPreview = () => apiJson<TidyPreview>('/books/tidy')
 export const getMigration = () => apiJson<MigrationStatus>('/books/migration')
 export const runMigration = () => apiJson<MigrationStatus>('/books/migration/run', post())
 export const adoptFiles = () => apiJson<MigrationStatus>('/books/migration/adopt-files', post())

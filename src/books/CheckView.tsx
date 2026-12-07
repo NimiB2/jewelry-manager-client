@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { adoptFiles, getMigration, reReadReceipts, runMigration } from './api'
+import { adoptFiles, getMigration, getTidyPreview, reReadReceipts, runMigration } from './api'
 import type { MigrationStatus } from './types'
 import { Card, ErrorText, Muted, Row, SectionTitle, useLoad } from './ui'
 
@@ -30,6 +30,7 @@ export function CheckView() {
   return (
     <div>
       <ErrorText>{error ?? actionError}</ErrorText>
+      <TidyPreviewCard />
       {data && (
         <>
           <Card style={{ background: ok ? 'var(--success-bg)' : 'var(--warning-bg)' }}>
@@ -89,5 +90,49 @@ export function CheckView() {
         </>
       )}
     </div>
+  )
+}
+
+// How messy the books are, year by year, and what the automatic tidy-up would do. Only a look: nothing changes.
+function TidyPreviewCard() {
+  const { data, error } = useLoad(() => getTidyPreview(), [])
+  if (error) return <ErrorText>{error}</ErrorText>
+  if (!data) return <Muted>סופר...</Muted>
+  const a = data.actions
+
+  return (
+    <>
+      <SectionTitle>מצב ההוצאות לפי שנה</SectionTitle>
+      <Card>
+        {data.years.map((y) => (
+          <div key={y.year} style={{ padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+            <div style={{ fontWeight: 700 }}>
+              {y.year} · {y.expenses} הוצאות
+            </div>
+            <Muted>
+              {y.noCategory} בלי קטגוריה · {y.noSupplier} בלי ספק · {y.missingReceipt} בלי קבלה · {y.noCharge} בלי חיוב בבנק · {y.openCharges} חיובים פתוחים
+            </Muted>
+          </div>
+        ))}
+        <Muted>
+          {data.provisionalSuppliers} ספקים חדשים שמחכים לאישור · {data.flaggedDuplicates} הוצאות שסומנו כאולי כפולות
+        </Muted>
+      </Card>
+
+      <SectionTitle>מה הסידור האוטומטי יעשה</SectionTitle>
+      <Card>
+        <Row label="הוצאות שיקבלו קטגוריה" value={a.categoryFills} />
+        <Row label="ספקים שיקבלו קטגוריה רגילה" value={a.supplierDefaults} />
+        <Row label="חיובים שיתחברו להוצאה שלהם" value={a.chargeLinks} />
+        <Row label="הוצאות כפולות שיתאחדו" value={a.merges} />
+        <Row label="חיובים של ספק מוכר שיהפכו להוצאה" value={a.expensesFromCharges} />
+        <Row label="חיובים של העברות שלך שיסומנו" value={a.ignoredCharges} />
+        <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
+          <Row label="יישארו שאלה: חיובים בלי ספק מוכר" value={a.chargesUnknownPayee} />
+          <Row label="יישארו שאלה: חיובים עם יותר מהתאמה אחת" value={a.chargesAmbiguous} />
+        </div>
+        <Muted>זו רק תצוגה, עוד לא השתנה כלום. שום ספק חדש לא נוצר ושום קבלה לא נמחקת.</Muted>
+      </Card>
+    </>
   )
 }

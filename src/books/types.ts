@@ -298,3 +298,19 @@ export type Payment = {
 }
 
 export type OrderPayments = { orderId: string; finalAmount: number; received: number; refunded: number; balance: number; payments: Payment[] }
+
+export type TidyPreview = {
+  years: { year: number; expenses: number; noCategory: number; noSupplier: number; missingReceipt: number; noCharge: number; openCharges: number }[]
+  provisionalSuppliers: number
+  flaggedDuplicates: number
+  actions: {
+    categoryFills: number
+    supplierDefaults: number
+    chargeLinks: number
+    merges: number
+    expensesFromCharges: number
+    ignoredCharges: number
+    chargesUnknownPayee: number
+    chargesAmbiguous: number
+  }
+}
