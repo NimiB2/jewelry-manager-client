@@ -302,16 +302,16 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
                 </div>
                 <div style={lineStyle}>
                   <span>עלות חומרים להזמנות</span>
-                  <b style={moneyStyle}>− {whole(totals.orderCosts)}</b>
+                  <b style={moneyStyle}>{whole(-totals.orderCosts)}</b>
                 </div>
                 <div style={lineStyle}>
                   <span>הוצאות עסק</span>
-                  <b style={moneyStyle}>− {whole(totals.businessExpenses)}</b>
+                  <b style={moneyStyle}>{whole(-totals.businessExpenses)}</b>
                 </div>
                 <Result label="רווח העסק, לפני משכורת" value={profitBeforeSalary} note="מה שהעסק מרוויח בלי קשר למשכורת" />
                 <div style={{ ...lineStyle, marginTop: 8 }}>
                   <span>משכורת לפי שעות</span>
-                  <b style={moneyStyle}>− {whole(totals.salary)}</b>
+                  <b style={moneyStyle}>{whole(-totals.salary)}</b>
                 </div>
                 <Result label="רווח העסק, אחרי משכורת" value={profitAfterSalary} note="מה שנשאר בעסק אחרי שאת מושכת את כל המשכורת" />
                 {totals.orderCosts === 0 && totals.income > 0 && (

@@ -3,7 +3,7 @@ import { apiJson } from '../api'
 import { monthName } from '../orders/dates'
 import { formatMoney } from '../products/format'
 import { linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { chipStyle, selectStyle } from '../finances/styles'
+import { selectStyle } from '../finances/styles'
 import { AnalysisPage } from '../finances/AnalysisPage'
 import { downloadFile, getVatPeriods } from './api'
 import type { VatPeriod } from './types'
@@ -46,13 +46,13 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-        {[year - 1, year].map((y) => (
-          <button key={y} type="button" style={chipStyle(y === year)} onClick={() => setYear(y)}>
+      <select value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ ...selectStyle, width: 120, marginBottom: 12 }} aria-label="שנה">
+        {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+          <option key={y} value={y}>
             {y}
-          </button>
+          </option>
         ))}
-      </div>
+      </select>
       <ErrorText>{error ?? periods.error}</ErrorText>
 
       <SectionTitle>לרואה החשבון</SectionTitle>

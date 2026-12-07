@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { formatMoney } from '../products/format'
 import { linkButtonStyle } from '../products/productStyles'
-import { chipStyle } from '../finances/styles'
 import { navigate } from '../shell/useRoute'
 import { getEarnings } from './api'
 import type { Earnings } from './types'
@@ -22,15 +21,7 @@ export function EarningsView({ reloadKey }: { reloadKey: number }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-        <button type="button" style={chipStyle(!wholeYear)} onClick={() => setWholeYear(false)}>
-          חודש
-        </button>
-        <button type="button" style={chipStyle(wholeYear)} onClick={() => setWholeYear(true)}>
-          כל {year}
-        </button>
-      </div>
-      {!wholeYear && <MonthNav month={month} onChange={setMonth} />}
+      <MonthNav month={month} onChange={setMonth} wholeYear={wholeYear} onWholeYear={setWholeYear} />
       <ErrorText>{error}</ErrorText>
       {!data && !error && <Muted>טוען...</Muted>}
       {data && (
@@ -93,7 +84,7 @@ function SalaryCard({ data, before }: { data: Earnings; before: string }) {
 
 // The profit, line under line: sales, less the VAT that is not hers, less the costs, then the salary.
 function Profit({ data }: { data: Earnings }) {
-  const minus = (n: number) => `− ${whole(n)}`
+  const minus = (n: number) => whole(-n)
   return (
     <>
       <SectionTitle>כמה העסק מרוויח</SectionTitle>

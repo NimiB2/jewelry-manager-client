@@ -49,32 +49,65 @@ export function monthBounds(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` }
 }
 
-// Previous / next month, with the month's name in between: the earlier month is on the left, like a calendar line.
-export function MonthNav({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+// The month and the year as two lists, like everywhere else in the app. With onWholeYear, the month list
+// also offers the whole year.
+export function MonthNav({
+  month,
+  onChange,
+  wholeYear = false,
+  onWholeYear,
+}: {
+  month: string
+  onChange: (m: string) => void
+  wholeYear?: boolean
+  onWholeYear?: (whole: boolean) => void
+}) {
+  const [y, m] = month.split('-').map(Number)
+  const now = new Date().getFullYear()
+  const years = Array.from(new Set([now + 1, now, now - 1, now - 2, now - 3, y])).sort((a, b) => b - a)
+  const set = (year: number, mon: number) => onChange(`${year}-${String(mon).padStart(2, '0')}`)
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '4px 0 12px' }}>
-      {/* Right-to-left: the first button sits on the right, and that is the earlier month. */}
-      <button type="button" onClick={() => onChange(shiftMonth(month, -1))} style={stepStyle}>
-        › הקודם
-      </button>
-      <div style={{ minWidth: 120, textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{monthLabel(month)}</div>
-      <button type="button" onClick={() => onChange(shiftMonth(month, 1))} style={stepStyle}>
-        הבא ‹
-      </button>
+    <div style={{ display: 'flex', gap: 8, margin: '4px 0 12px' }}>
+      <select
+        value={wholeYear ? 0 : m}
+        onChange={(e) => {
+          const value = Number(e.target.value)
+          if (value === 0) onWholeYear?.(true)
+          else {
+            onWholeYear?.(false)
+            set(y, value)
+          }
+        }}
+        style={{ ...periodSelectStyle, flex: 1 }}
+        aria-label="חודש"
+      >
+        {onWholeYear && <option value={0}>כל השנה</option>}
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((mon) => (
+          <option key={mon} value={mon}>
+            {monthName(mon)}
+          </option>
+        ))}
+      </select>
+      <select value={y} onChange={(e) => set(Number(e.target.value), m)} style={{ ...periodSelectStyle, width: 120 }} aria-label="שנה">
+        {years.map((year) => (
+          <option key={year} value={year}>
+            {year}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
 
-const stepStyle: CSSProperties = {
-  minHeight: 36,
+const periodSelectStyle: CSSProperties = {
+  minHeight: 44,
   padding: '0 12px',
-  borderRadius: 18,
   border: '1px solid var(--border)',
+  borderRadius: 10,
   background: 'var(--surface)',
   color: 'var(--text)',
-  fontSize: 14,
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
+  fontSize: 15,
 }
 
 const arrowStyle: CSSProperties = {

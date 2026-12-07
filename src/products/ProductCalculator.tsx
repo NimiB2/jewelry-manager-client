@@ -5,6 +5,7 @@ import { ConfirmDeleteButton } from '../settings/ConfirmDeleteButton'
 import { navigate } from '../shell/useRoute'
 import { type AdditionRow, newRow, rowsFromProduct, rowsToAdditions } from './additionRowHelpers'
 import { AdditionRows } from './AdditionRows'
+import { formatMoney } from './format'
 import { PriceBar } from './PriceBar'
 import {
   cardStyle,
@@ -276,7 +277,7 @@ export function ProductCalculator({ productId, custom, returnTo }: ProductCalcul
                     }}
                     style={variantButtonStyle}
                   >
-                    {v.title ? `${v.title} · ` : ''}₪{v.price}
+                    {v.title ? `${v.title} · ` : ''}{formatMoney(v.price)}
                   </button>
                 ))}
               </div>
