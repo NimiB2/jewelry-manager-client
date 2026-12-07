@@ -4,6 +4,7 @@ import { formatMoney } from '../products/format'
 import { fieldInputStyle, fieldLabelStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
 import { selectStyle } from '../finances/styles'
 import {
+  archiveSupplier,
   confirmSupplier,
   createSupplier,
   deleteSupplier,
@@ -28,6 +29,7 @@ export function SuppliersView() {
   const [chosen, setChosen] = useState<string[]>([])
   const [target, setTarget] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
+  const [showOld, setShowOld] = useState(false)
 
   async function act(action: () => Promise<unknown>) {
     setActionError(null)
@@ -44,6 +46,10 @@ export function SuppliersView() {
   const all = data ?? []
   const shown = all.filter((s) => !text || s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
   const picked = all.filter((s) => chosen.includes(s.id))
+  // A search looks in the old ones too; otherwise they wait folded at the bottom.
+  const active = shown.filter((s) => !s.isArchived)
+  const old = shown.filter((s) => s.isArchived)
+  const oldOpen = showOld || text.length > 0
 
   function toggle(id: string) {
     setChosen((c) => {
@@ -104,7 +110,7 @@ export function SuppliersView() {
         </Card>
       )}
 
-      {shown.map((s) => (
+      {active.map((s) => (
         <Card key={s.id} onClick={() => (merging ? toggle(s.id) : setEditing(s))} style={merging && chosen.includes(s.id) ? { outline: '2px solid var(--accent)' } : undefined}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
             {merging && <input type="checkbox" readOnly checked={chosen.includes(s.id)} aria-label={`סימון ${s.name}`} />}
@@ -139,6 +145,39 @@ export function SuppliersView() {
         <button type="button" style={{ ...linkButtonStyle, marginTop: 6 }} onClick={() => setEditing('new')}>
           + ספק חדש
         </button>
+      )}
+
+      {old.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <button type="button" style={oldHeaderStyle} onClick={() => setShowOld((o) => !o)} aria-expanded={oldOpen}>
+            <span>ספקים ישנים ({old.length})</span>
+            <span>{oldOpen ? '▴' : '▾'}</span>
+          </button>
+          {oldOpen &&
+            old.map((s) => (
+              <Card key={s.id} onClick={() => setEditing(s)} style={{ opacity: 0.75 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 600 }}>{s.name}</div>
+                    <Muted>
+                      {s.expenseCount} הוצאות
+                      {s.lastExpenseDate ? ` · אחרונה ${formatOrderDate(s.lastExpenseDate)}` : ''}
+                    </Muted>
+                  </div>
+                  <button
+                    type="button"
+                    style={linkButtonStyle}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void act(() => archiveSupplier(s.id, false))
+                    }}
+                  >
+                    להחזיר
+                  </button>
+                </div>
+              </Card>
+            ))}
+        </div>
       )}
 
       {editing && (
@@ -299,6 +338,16 @@ function SupplierSheet({ supplier, suppliers, onClose, onSaved }: { supplier: Su
           <Muted>ההוצאות שלו יעברו לספק שנבחר, והשם הזה יישמר ככינוי שלו.</Muted>
         </>
       )}
+      {supplier && (
+        <button
+          type="button"
+          style={{ ...secondaryButtonStyle, width: '100%', marginTop: 16 }}
+          onClick={() => void archiveSupplier(supplier.id, !supplier.isArchived).then(onSaved).catch((e) => setError(e.message))}
+        >
+          {supplier.isArchived ? 'להחזיר לספקים הפעילים' : 'להעביר לספקים ישנים'}
+        </button>
+      )}
+      {supplier && !supplier.isArchived && <Muted>ספק ישן נשאר עם כל ההוצאות שלו, רק יורד לתחתית הרשימה. אם תגיע ממנו קבלה חדשה, הוא יחזור לבד.</Muted>}
       {supplier && supplier.expenseCount === 0 && (
         <button type="button" style={{ ...linkButtonStyle, color: 'var(--danger)', marginTop: 10 }} onClick={() => void deleteSupplier(supplier.id).then(onSaved).catch((e) => setError(e.message))}>
           מחיקת הספק
@@ -306,6 +355,20 @@ function SupplierSheet({ supplier, suppliers, onClose, onSaved }: { supplier: Su
       )}
     </Sheet>
   )
+}
+
+const oldHeaderStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  width: '100%',
+  padding: '10px 4px',
+  background: 'none',
+  border: 'none',
+  borderTop: '1px solid var(--border)',
+  color: 'var(--text-muted)',
+  fontSize: 15,
+  fontWeight: 600,
+  cursor: 'pointer',
 }
 
 const checkStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 14 }

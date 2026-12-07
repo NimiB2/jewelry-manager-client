@@ -17,7 +17,8 @@ export function SupplierPicker({ suppliers, supplierId, name, onChange }: Props)
   const text = name.trim().toLowerCase()
 
   const matches = useMemo(() => {
-    if (text.length === 0) return suppliers.slice(0, 8)
+    // Old suppliers stay out of the way until she types their name.
+    if (text.length === 0) return suppliers.filter((s) => !s.isArchived).slice(0, 8)
     return suppliers
       .filter((s) => s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
       .slice(0, 8)

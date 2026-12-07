@@ -95,6 +95,7 @@ export type Supplier = {
   receiptExpected: boolean
   ignoreCharges: boolean
   isProvisional: boolean
+  isArchived: boolean
   expenseCount: number
   expenseTotal: number
   lastExpenseDate: string | null

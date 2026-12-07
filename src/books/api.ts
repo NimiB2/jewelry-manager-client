@@ -127,6 +127,7 @@ export const getSimilarSuppliers = () => apiJson<Supplier[][]>('/suppliers/simil
 export type SaveSupplier = { name: string; taxId: string | null; defaultCategoryId: string | null; receiptExpected: boolean; ignoreCharges: boolean }
 export const createSupplier = (s: SaveSupplier) => apiJson<Supplier>('/suppliers', post(s))
 export const updateSupplier = (id: string, s: SaveSupplier) => apiJson<Supplier>(`/suppliers/${id}`, put(s))
+export const archiveSupplier = (id: string, archived: boolean) => apiJson<void>(`/suppliers/${id}/archive`, post({ archived }))
 export const confirmSupplier = (id: string) => apiJson<void>(`/suppliers/${id}/confirm`, post())
 export const mergeSuppliers = (targetId: string, sourceIds: string[]) => apiJson<Supplier>('/suppliers/merge', post({ targetId, sourceIds }))
 export const markSuppliersDifferent = (ids: string[]) => apiJson<void>('/suppliers/different', post({ ids }))
@@ -134,6 +135,7 @@ export const deleteSupplier = (id: string) => apiJson<void>(`/suppliers/${id}`, 
 
 export const getCategories = () => apiJson<Category[]>('/categories')
 export const createCategory = (c: { name: string; bucket: Bucket; isVatPayment: boolean }) => apiJson<Category>('/categories', post(c))
+export const reorderCategories = (ids: string[]) => apiJson<void>('/categories/order', put({ ids }))
 export const updateCategory = (id: string, c: { name: string; bucket: Bucket; isVatPayment: boolean }) => apiJson<Category>(`/categories/${id}`, put(c))
 export const deleteCategory = (id: string) => apiJson<void>(`/categories/${id}`, { method: 'DELETE' })
 

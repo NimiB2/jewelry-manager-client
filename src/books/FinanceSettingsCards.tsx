@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { DragHandle, useDragReorder } from '../settings/useDragReorder'
 import { fieldInputStyle, fieldLabelStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
 import { selectStyle } from '../finances/styles'
 import {
@@ -6,6 +7,7 @@ import {
   deleteCategory,
   getBooksSettings,
   getCategories,
+  reorderCategories,
   saveBooksSettings,
   syncRiseUp,
   updateCategory,
@@ -142,11 +144,22 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
   return (
     <>
       <Card>
-        <Muted>כל קטגוריה שייכת לאחד מארבעת הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק ורשויות.</Muted>
+        <Muted>כל קטגוריה שייכת לאחד מארבעת הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק ורשויות. אפשר לגרור ⠿ כדי לשנות סדר.</Muted>
         <ErrorText>{error ?? actionError}</ErrorText>
-        {data?.map((c) => (
-          <CategoryRow key={c.id} category={c} onSave={(body) => void act(() => updateCategory(c.id, body))} onDelete={() => void act(() => deleteCategory(c.id))} />
-        ))}
+        {data &&
+          BUCKETS.map((bucket) => (
+            <BucketGroup
+              key={`${bucket}-${data.map((c) => c.id + c.bucket).join()}`}
+              bucket={bucket}
+              categories={data.filter((c) => c.bucket === bucket)}
+              onReorder={(ids) =>
+                // The order is saved for all of them at once: this group's new order, the others as they were.
+                void act(() => reorderCategories(BUCKETS.flatMap((b) => (b === bucket ? ids : data.filter((c) => c.bucket === b).map((c) => c.id)))))
+              }
+              onSave={(id, body) => void act(() => updateCategory(id, body))}
+              onDelete={(id) => void act(() => deleteCategory(id))}
+            />
+          ))}
         <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="קטגוריה חדשה" style={fieldInputStyle} />
           <select value={newBucket} onChange={(e) => setNewBucket(e.target.value as Bucket)} style={selectStyle}>
@@ -175,7 +188,56 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
   )
 }
 
-function CategoryRow({ category, onSave, onDelete }: { category: Category; onSave: (b: { name: string; bucket: Bucket; isVatPayment: boolean }) => void; onDelete: () => void }) {
+type CategoryBody = { name: string; bucket: Bucket; isVatPayment: boolean }
+
+// One of the four sections, its categories in her order. Dragging a row saves the new order when she lets go.
+function BucketGroup({
+  bucket,
+  categories,
+  onReorder,
+  onSave,
+  onDelete,
+}: {
+  bucket: Bucket
+  categories: Category[]
+  onReorder: (ids: string[]) => void
+  onSave: (id: string, body: CategoryBody) => void
+  onDelete: (id: string) => void
+}) {
+  const [items, setItems] = useState(categories)
+  const latest = useRef(items)
+  latest.current = items
+  const reorder = useDragReorder(setItems)
+
+  function handle(index: number) {
+    const props = reorder.handleProps(index)
+    return {
+      ...props,
+      onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
+        props.onPointerUp(e)
+        const ids = latest.current.map((c) => c.id)
+        if (ids.join() !== categories.map((c) => c.id).join()) onReorder(ids)
+      },
+    }
+  }
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 2 }}>{BUCKET_NAMES[bucket]}</div>
+      {items.length === 0 && <Muted>אין קטגוריות</Muted>}
+      {items.map((c, index) => (
+        <div key={c.id} ref={reorder.rowRef(index)} style={{ ...reorder.rowStyle(index), display: 'flex', alignItems: 'center' }}>
+          {items.length > 1 && <DragHandle {...handle(index)} />}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <CategoryRow category={c} onSave={(body) => onSave(c.id, body)} onDelete={() => onDelete(c.id)} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function CategoryRow({ category, onSave, onDelete }: { category: Category; onSave: (b: CategoryBody) => void; onDelete: () => void }) {
   const [name, setName] = useState(category.name)
   const [bucket, setBucket] = useState(category.bucket)
   const changed = name.trim() !== category.name || bucket !== category.bucket
