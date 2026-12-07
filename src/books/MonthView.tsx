@@ -9,6 +9,7 @@ import type { Month } from './types'
 import { Card, ErrorText, MonthNav, Muted, Row, SectionTitle, Sheet, monthBounds, thisMonth, useLoad } from './ui'
 
 const whole = (n: number) => formatMoney(Math.round(n))
+const hoursFormat = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 })
 
 // "What is happening in my account now": how much she can take, what came in and went out, and what is set
 // aside. How much the business earned is the next tab (salary and profit).
@@ -27,8 +28,7 @@ export function MonthView({ reloadKey, onChanged }: { reloadKey: number; onChang
       {data && (
         <>
           <CanDraw data={data} onDraw={() => setShowDraw(true)} />
-          <Account data={data} onChange={reload} />
-          <SetAside data={data} />
+          <SalaryMath data={data} onChange={reload} />
           <Attention data={data} />
           <Draws month={month} reloadKey={reloadKey} onChange={reload} />
         </>
@@ -36,7 +36,7 @@ export function MonthView({ reloadKey, onChanged }: { reloadKey: number; onChang
 
       {showDraw && data && (
         <DrawSheet
-          suggested={Math.min(data.salary.amount || data.draw.safeToDraw, data.draw.safeToDraw)}
+          suggested={data.draw.leftToDraw}
           onClose={() => setShowDraw(false)}
           onSaved={() => {
             setShowDraw(false)
@@ -48,67 +48,65 @@ export function MonthView({ reloadKey, onChanged }: { reloadKey: number; onChang
   )
 }
 
-// How much she can take this month: her salary when the account has it, with a bar for how much of it is covered.
+// "Can the business pay my salary this month?", answered by this month's money only, with a bar like the analysis.
 function CanDraw({ data, onDraw }: { data: Month; onDraw: () => void }) {
-  const salary = data.salary.amount
-  const free = Math.max(0, data.draw.safeToDraw)
-  const covered = salary > 0 ? Math.min(1, free / salary) : free > 0 ? 1 : 0
-  const full = salary > 0 && free >= salary - 1
-  const amount = salary > 0 ? Math.min(salary, free) : free
+  const d = data.draw
+  const full = d.salary > 0 && d.canPay >= d.salary - 1
+  const covered = d.salary > 0 ? Math.min(1, d.canPay / d.salary) : 0
 
   return (
-    <div style={{ background: full || (salary === 0 && free > 0) ? 'var(--success-bg)' : 'var(--warning-bg)', borderRadius: 16, padding: 16, marginBottom: 12 }}>
-      <div style={{ fontSize: 15 }}>אפשר למשוך החודש</div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 34, fontWeight: 700 }}>{whole(amount)}</span>
-        {salary > 0 && <span style={{ fontSize: 14 }}>{full ? 'המשכורת המלאה ✓' : `מתוך משכורת של ${whole(salary)}`}</span>}
-      </div>
-      <div style={{ height: 10, background: 'var(--surface)', borderRadius: 5, margin: '8px 0' }}>
-        <div style={{ width: `${covered * 100}%`, height: 10, borderRadius: 5, background: full ? 'var(--success)' : 'var(--warning)' }} />
-      </div>
+    <div style={{ background: full ? 'var(--success-bg)' : 'var(--warning-bg)', borderRadius: 16, padding: 16, marginBottom: 12 }}>
+      <div style={{ fontSize: 15 }}>המשכורת שלך החודש</div>
+      <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.25 }}>{whole(d.salary)}</div>
       <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>
-        {full && free - salary > 50
-          ? `ויש עוד ${whole(free - salary)} פנויים אם תצטרכי`
-          : !full && salary > 0
-            ? 'השאר יתפנה כשייכנסו עוד תשלומים'
-            : salary === 0 && free <= 0
-              ? 'כרגע אין כסף פנוי למשיכה'
-              : ''}
+        {data.salary.hours > 0 ? `${hoursFormat.format(data.salary.hours)} שעות × ${whole(data.salary.rate)} לשעה` : 'עוד אין הזמנות עם שעות עבודה החודש'}
       </div>
-      {data.draw.alreadyDrawn > 0 && <div style={{ fontSize: 14, marginTop: 4 }}>כבר משכת החודש {whole(data.draw.alreadyDrawn)}</div>}
-      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        <button type="button" style={secondaryButtonStyle} onClick={onDraw}>
-          משכתי משכורת
-        </button>
-        <button type="button" style={{ ...linkButtonStyle, fontSize: 14 }} onClick={() => navigate('/finances/earnings')}>
-          איך חושבה המשכורת ›
-        </button>
-      </div>
+      {d.salary > 0 && (
+        <>
+          <div style={{ height: 10, background: 'var(--surface)', borderRadius: 5, margin: '10px 0 6px' }}>
+            <div style={{ width: `${covered * 100}%`, height: 10, borderRadius: 5, background: full ? 'var(--success)' : 'var(--warning)' }} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
+            <span>{full ? 'העסק יכול לשלם את כל המשכורת' : 'העסק יכול לשלם חלק מהמשכורת'}</span>
+            <span>
+              {whole(d.canPay)} מתוך {whole(d.salary)}
+            </span>
+          </div>
+        </>
+      )}
+      {d.alreadyDrawn > 0 && (
+        <div style={{ fontSize: 14, marginTop: 6 }}>
+          כבר משכת {whole(d.alreadyDrawn)}
+          {d.leftToDraw > 0 ? ` · נשאר למשוך ${whole(d.leftToDraw)}` : ' ✓'}
+        </div>
+      )}
+      <button type="button" style={{ ...secondaryButtonStyle, marginTop: 10 }} onClick={onDraw}>
+        משכתי משכורת
+      </button>
     </div>
   )
 }
 
-// The account in plain lines: in, out (and how much of it was the regular payments), what she took, what is left.
-function Account({ data, onChange }: { data: Month; onChange: () => void }) {
+// The calculation in the agreed order, always visible: what came in, what went out, what is not hers or is
+// still to go, what is free; then the salary against it.
+function SalaryMath({ data, onChange }: { data: Month; onChange: () => void }) {
   const d = data.draw
-  const a = data.account
   const [open, setOpen] = useState(false)
-  const balance = d.received - d.refunded - d.paid - d.alreadyDrawn
+  const due = formatOrderDate(data.account.vatDueDate).slice(0, 5)
 
   return (
     <>
-      <SectionTitle>מה קרה בחשבון</SectionTitle>
+      <SectionTitle>איך זה חושב</SectionTitle>
       <Card>
-        <Row label="נכנס לחשבון" value={<span style={{ color: 'var(--success)' }}>{whole(d.received - d.refunded)}</span>} />
-        <Row label="ירד מהחשבון" value={whole(d.paid)} />
-        {a.recurringTotal > 0 && (
-          <button type="button" onClick={() => setOpen((o) => !o)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer', paddingInlineStart: 14 }}>
-            <Row label={<Muted>{open ? '▾' : '◂'} מזה תשלומים קבועים</Muted>} value={<Muted>{whole(a.recurringPaid)}</Muted>} />
-          </button>
-        )}
+        <Row label="נכנס החודש" value={<span style={{ color: 'var(--success)' }}>{whole(d.received - d.refunded)}</span>} />
+        <Row label="יצא החודש" value={whole(-d.paid)} />
+        <Row label={`מע״מ לשים בצד (לתשלום עד ${due})`} value={whole(-d.vatToSetAside)} />
+        <button type="button" onClick={() => setOpen((o) => !o)} style={{ all: 'unset', display: 'block', width: '100%', cursor: data.recurring.length ? 'pointer' : 'default' }}>
+          <Row label={`${data.recurring.length ? (open ? '▾ ' : '◂ ') : ''}תשלומים קבועים שעוד ירדו החודש`} value={whole(-d.recurringStillDue)} />
+        </button>
         {open &&
           data.recurring.map((o) => (
-            <div key={o.chargeId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0 4px', paddingInlineStart: 28, fontSize: 14 }}>
+            <div key={o.chargeId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', paddingInlineStart: 16, fontSize: 14 }}>
               <span style={{ flex: 1 }}>
                 {o.description} <Muted>· {formatOrderDate(o.dueDate)} · {o.state === 'ARRIVED' ? 'ירד ✓' : o.state === 'MISSING' ? 'לא ירד' : 'עוד יירד'}</Muted>
               </span>
@@ -120,26 +118,20 @@ function Account({ data, onChange }: { data: Month; onChange: () => void }) {
               )}
             </div>
           ))}
-        <Row label="משכת לעצמך" value={whole(d.alreadyDrawn)} />
-        <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
-          <Row label="יתרה מהחודש" value={whole(balance)} strong />
+        {d.marketingPlanned > 0 && <Row label="שיווק שעוד מתוכנן החודש" value={whole(-d.marketingPlanned)} />}
+        {d.safetyBuffer > 0 && <Row label="כרית ביטחון" value={whole(-d.safetyBuffer)} />}
+        <div style={{ background: 'var(--canvas)', borderRadius: 8, padding: '6px 10px', margin: '6px 0' }}>
+          <Row label="כסף פנוי למשכורת" value={whole(d.freeForSalary)} strong />
         </div>
-      </Card>
-    </>
-  )
-}
-
-function SetAside({ data }: { data: Month }) {
-  const d = data.draw
-  const due = formatOrderDate(data.account.vatDueDate).slice(0, 5)
-  return (
-    <>
-      <SectionTitle>שמים בצד מהיתרה</SectionTitle>
-      <Card style={{ background: 'var(--warning-bg)' }}>
-        <Row label={`מע״מ (לתשלום עד ${due})`} value={whole(d.vatToSetAside)} />
-        <Row label="תשלומים קבועים שעוד ירדו" value={whole(d.recurringStillDue)} />
-        {d.safetyBuffer > 0 && <Row label="כרית ביטחון" value={whole(d.safetyBuffer)} />}
-        {data.vat.expensesWithUnknownVat > 0 && <Muted>{data.vat.expensesWithUnknownVat} הוצאות בלי מע״מ ידוע, אז המע״מ משוער.</Muted>}
+        <Row label="המשכורת" value={whole(d.salary)} />
+        <Row label="כבר משכת החודש" value={whole(-d.alreadyDrawn)} />
+        <div style={{ background: d.leftToDraw > 0 ? 'var(--success-bg)' : 'var(--canvas)', borderRadius: 8, padding: '6px 10px', marginTop: 6 }}>
+          <Row label="נשאר למשוך" value={whole(d.leftToDraw)} strong />
+        </div>
+        <Muted>
+          רק הכסף של החודש נספר. תשלום מע״מ על תקופה קודמת לא יורד כאן, כי שמת אותו בצד בחודשים הקודמים.
+          {data.vat.expensesWithUnknownVat > 0 ? ` ${data.vat.expensesWithUnknownVat} הוצאות בלי מע״מ ידוע, אז המע״מ משוער.` : ''}
+        </Muted>
       </Card>
     </>
   )

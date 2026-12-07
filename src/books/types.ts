@@ -156,10 +156,13 @@ export type Month = {
     paid: number
     vatToSetAside: number
     recurringStillDue: number
-    alreadyDrawn: number
+    marketingPlanned: number
     safetyBuffer: number
-    safeToDraw: number
-    staysInBusiness: number
+    freeForSalary: number
+    salary: number
+    canPay: number
+    alreadyDrawn: number
+    leftToDraw: number
   }
   marketing: { budget: number | null; spent: number; remaining: number | null; suggestedBudget: number | null }
   material: { expected: number; actual: number; ordersWithoutExpectation: number }
