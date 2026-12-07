@@ -10,6 +10,7 @@ import type {
   InboxItem,
   MigrationStatus,
   TidyPreview,
+  FreshStart,
   TidyResult,
   Month,
   Occurrence,
@@ -185,6 +186,8 @@ export const syncRiseUp = (month: string) =>
   apiJson<{ added: number; alreadyKnown: number; ignored: number; pending: number; autoMatched: number }>(`/riseup/sync?month=${month}`, post())
 
 // ── The move to the new books ──
+export const getFreshStart = () => apiJson<FreshStart>('/books/fresh-start')
+export const applyFreshStart = () => apiJson<FreshStart>('/books/fresh-start/apply', post())
 export const getTidyPreview = () => apiJson<TidyPreview>('/books/tidy')
 export const applyTidy = () => apiJson<TidyResult>('/books/tidy/apply', post())
 export const getMigration = () => apiJson<MigrationStatus>('/books/migration')

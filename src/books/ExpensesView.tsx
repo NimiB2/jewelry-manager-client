@@ -5,7 +5,8 @@ import { formatMoney } from '../products/format'
 import { fieldInputStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
 import { selectStyle } from '../finances/styles'
 import { navigate } from '../shell/useRoute'
-import { getMonth, getRecurringMonth, listExpenses } from './api'
+import type { Order } from '../orders/types'
+import { getMonth, getOrderPayments, getRecurringMonth, listExpenses } from './api'
 import { ExpenseEditor } from './ExpenseEditor'
 import { IncomeSheet } from './IncomeSheet'
 import { useReceiptUpload } from './ReceiptUpload'
@@ -212,10 +213,53 @@ function Recurring({ month, reloadKey }: { month: string; reloadKey: number }) {
   )
 }
 
-// What the month sold: orders (open the order) and money that came in without one (can be removed here).
+// What the customer ordered and what was paid, opened inside the income row.
+function OrderDetails({ orderId }: { orderId: string }) {
+  const order = useLoad(() => apiJson<Order>(`/orders/${orderId}`), [orderId])
+  const paid = useLoad(() => getOrderPayments(orderId), [orderId])
+  const o = order.data
+  const p = paid.data
+  const line = (label: React.ReactNode, value: string, color?: string, bold?: boolean) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '2px 0', color, fontWeight: bold ? 600 : undefined }}>
+      <span>{label}</span>
+      <span style={{ whiteSpace: 'nowrap' }}>{value}</span>
+    </div>
+  )
+
+  return (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: 14 }}>
+      <ErrorText>{order.error ?? paid.error}</ErrorText>
+      {!o && !order.error && <Muted>טוען...</Muted>}
+      {o?.items.map((item) => (
+        <div key={item.id}>{line(`${item.name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`, formatMoney(item.lineTotal))}</div>
+      ))}
+      {o?.hasDiscount && line(`הנחה${o.discountReason ? ` (${o.discountReason})` : ''}`, formatMoney(-o.discountAmount), 'var(--text-muted)')}
+      {o && line('סה״כ להזמנה', formatMoney(o.finalAmount), undefined, true)}
+      {p?.payments.map((pay) => (
+        <div key={pay.id}>
+          {line(`${pay.kind === 'REFUND' ? 'החזר' : 'שולם'} · ${formatOrderDate(pay.date)}`, formatMoney(pay.kind === 'REFUND' ? -pay.amount : pay.amount), 'var(--text-muted)')}
+        </div>
+      ))}
+      {p && p.balance > 0.5 && line('נשאר לשלם', formatMoney(p.balance), 'var(--warning)')}
+      <button
+        type="button"
+        style={{ ...linkButtonStyle, marginTop: 4 }}
+        onClick={(e) => {
+          e.stopPropagation()
+          navigate(`/orders/${orderId}`)
+        }}
+      >
+        לפתוח את ההזמנה ›
+      </button>
+    </div>
+  )
+}
+
+// What the month sold: orders (tap for what was ordered and paid) and money that came in without one.
 function Incomes({ month, reloadKey, onChanged }: { month: string; reloadKey: number; onChanged: () => void }) {
   const { data, error, reload } = useLoad(() => getMonth(month), [month, reloadKey])
   const [actionError, setActionError] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const items = data?.soldOrders ?? []
 
   async function remove(id: string) {
@@ -240,13 +284,14 @@ function Incomes({ month, reloadKey, onChanged }: { month: string; reloadKey: nu
       )}
       <div style={{ marginTop: 8 }}>
         {items.map((i) => (
-          <Card key={i.incomeId} onClick={i.orderId ? () => navigate(`/orders/${i.orderId}`) : undefined}>
+          <Card key={i.incomeId} onClick={i.orderId ? () => setOpen((o) => (o === i.incomeId ? null : i.incomeId)) : undefined}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 600 }}>{i.orderNumber ? `הזמנה ${i.orderNumber}` : i.description}</div>
+                <div style={{ fontWeight: 600 }}>{i.customer?.trim() || i.description || (i.orderNumber ? `הזמנה ${i.orderNumber}` : '')}</div>
                 <Muted>
                   {formatOrderDate(i.date)}
-                  {i.orderNumber && i.description ? ` · ${i.description}` : ''}
+                  {i.orderNumber ? ` · הזמנה ${i.orderNumber}` : ''}
+                  {i.orderId ? (open === i.incomeId ? ' ▴' : ' ▾') : ''}
                 </Muted>
               </div>
               <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
@@ -259,6 +304,7 @@ function Incomes({ month, reloadKey, onChanged }: { month: string; reloadKey: nu
                 )}
               </div>
             </div>
+            {open === i.incomeId && i.orderId && <OrderDetails orderId={i.orderId} />}
           </Card>
         ))}
       </div>

@@ -178,7 +178,7 @@ export type Month = {
     fromLastYear: boolean
   }
   material: { expected: number; actual: number; ordersWithoutExpectation: number }
-  soldOrders: { incomeId: string; orderId: string | null; orderNumber: number | null; description: string; date: string; amount: number; received: number }[]
+  soldOrders: { incomeId: string; orderId: string | null; orderNumber: number | null; customer: string | null; description: string; date: string; amount: number; received: number }[]
   storeOrderAlerts: number
   // Her salary by the hours of the month's orders.
   salary: { amount: number; hours: number; rate: number }
@@ -326,3 +326,5 @@ export type TidyResult = {
   skipped: number
   leftAsQuestions: number
 }
+
+export type FreshStart = { expensesKept: number; expensesRemoved: number; chargesRemoved: number; receipts: number; lastRun: string | null }

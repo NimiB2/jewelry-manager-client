@@ -7,6 +7,8 @@ import {
   deleteCategory,
   getBooksSettings,
   getCategories,
+  getFreshStart,
+  applyFreshStart,
   reorderCategories,
   saveBooksSettings,
   syncRiseUp,
@@ -15,7 +17,7 @@ import {
 } from './api'
 import { BUCKETS, BUCKET_NAMES } from './types'
 import type { Bucket, Category } from './types'
-import { Card, ErrorText, Muted, Row, thisMonth, useLoad } from './ui'
+import { Card, ErrorText, Muted, Row, shiftMonth, thisMonth, useLoad } from './ui'
 
 // The finance settings: set once, used rarely. They live in Settings ← כספים, not on the daily screen.
 
@@ -41,11 +43,23 @@ export function Bank({ onDone }: { onDone: () => void }) {
     }
   }
 
+  // From the chosen month up to this one, a month at a time (RiseUp gives one month per call).
   async function sync() {
     setError(null)
+    const months: string[] = []
+    for (let m = month; m <= thisMonth(); m = shiftMonth(m, 1)) months.push(m)
+    let added = 0
+    let matched = 0
+    let pending = 0
     try {
-      const r = await syncRiseUp(month)
-      setMessage(`רייזאפ: ${r.added} תנועות חדשות. ${r.autoMatched} התחברו לבד, ${r.pending} מחכות בתיבה.`)
+      for (const [index, m] of months.entries()) {
+        setMessage(`מושך מרייזאפ... חודש ${index + 1} מתוך ${months.length}`)
+        const r = await syncRiseUp(m)
+        added += r.added
+        matched += r.autoMatched
+        pending += r.pending
+      }
+      setMessage(`רייזאפ: ${added} תנועות חדשות. ${matched} התחברו לבד, ${pending} מחכות בתיבה.`)
       onDone()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'הסנכרון נכשל')
@@ -55,11 +69,11 @@ export function Bank({ onDone }: { onDone: () => void }) {
   return (
     <>
       <Card>
-        <Muted>רייזאפ מסתנכרן לבד כל יום. אפשר גם למשוך חודש עכשיו, או להעלות קובץ מהבנק.</Muted>
+        <Muted>רייזאפ מסתנכרן לבד כל יום. כדי למשוך עבר: בוחרים חודש התחלה, והכל עד היום נמשך. עדיף מקור אחד: רייזאפ, או קבצים מהבנק ומהאשראי, לא שניהם.</Muted>
         <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} style={{ ...fieldInputStyle, maxWidth: 170 }} />
           <button type="button" style={secondaryButtonStyle} onClick={() => void sync()}>
-            משיכה מרייזאפ
+            למשוך מהחודש הזה עד היום
           </button>
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
@@ -76,6 +90,68 @@ export function Bank({ onDone }: { onDone: () => void }) {
         <ErrorText>{error}</ErrorText>
       </Card>
     </>
+  )
+}
+
+// A clean start: only the expenses with a receipt stay; the bank lines go and come back from one import.
+export function FreshStartCard() {
+  const { data, error, reload } = useLoad(() => getFreshStart(), [])
+  const [confirming, setConfirming] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [runError, setRunError] = useState<string | null>(null)
+
+  async function run() {
+    setRunning(true)
+    setRunError(null)
+    try {
+      await applyFreshStart()
+      setConfirming(false)
+      reload()
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'הפעולה נכשלה')
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  return (
+    <Card>
+      <ErrorText>{error ?? runError}</ErrorText>
+      {!data && !error && <Muted>טוען...</Muted>}
+      {data && (
+        <>
+          <Row label="הוצאות עם קבלה (נשארות)" value={data.expensesKept} strong />
+          <Row label="קבלות (כולן נשארות)" value={data.receipts} />
+          <Row label="הוצאות בלי קבלה (יימחקו)" value={data.expensesRemoved} />
+          <Row label="שורות מהבנק, מהאשראי ומרייזאפ (יימחקו)" value={data.chargesRemoved} />
+          <Muted>
+            ספקים, קטגוריות, תשלומים קבועים, משיכות משכורת והכנסות לא משתנים. אחרי זה מושכים מרייזאפ מחודש ההתחלה, והחיובים מתחברים לקבלות ולתשלומים
+            הקבועים מחדש.
+            {data.lastRun ? ` בוצע לאחרונה: ${new Date(data.lastRun).toLocaleDateString('he-IL')}.` : ''}
+          </Muted>
+          {data.expensesRemoved + data.chargesRemoved > 0 && !confirming && (
+            <button type="button" style={{ ...secondaryButtonStyle, width: '100%', marginTop: 10 }} onClick={() => setConfirming(true)}>
+              להתחיל נקי
+            </button>
+          )}
+          {confirming && (
+            <div style={{ background: 'var(--danger-bg)', borderRadius: 10, padding: 10, marginTop: 10 }}>
+              <div style={{ fontSize: 15 }}>
+                {data.expensesRemoved} הוצאות בלי קבלה ו-{data.chargesRemoved} שורות בנק יימחקו. אי אפשר לבטל את זה מהמסך.
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" style={{ ...primaryButtonStyle, flex: 1, background: 'var(--danger)' }} disabled={running} onClick={() => void run()}>
+                  {running ? 'מוחק...' : 'כן, למחוק ולהתחיל נקי'}
+                </button>
+                <button type="button" style={secondaryButtonStyle} disabled={running} onClick={() => setConfirming(false)}>
+                  ביטול
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
   )
 }
 

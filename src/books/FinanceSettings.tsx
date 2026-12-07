@@ -1,6 +1,6 @@
 import { Section, SectionAccordion } from '../settings/Section'
 import { CheckView } from './CheckView'
-import { Bank, BooksSettingsCard, Categories } from './FinanceSettingsCards'
+import { Bank, BooksSettingsCard, Categories, FreshStartCard } from './FinanceSettingsCards'
 import { RecurringView } from './RecurringView'
 import { SuppliersView } from './SuppliersView'
 
@@ -21,6 +21,9 @@ export function FinanceSettings() {
       </Section>
       <Section title="מע״מ וכרית ביטחון">
         <BooksSettingsCard />
+      </Section>
+      <Section title="התחלה נקייה של ההוצאות">
+        <FreshStartCard />
       </Section>
       <Section title="בנק, אשראי ורייזאפ">
         <Bank onDone={nothing} />
