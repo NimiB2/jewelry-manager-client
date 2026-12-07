@@ -8,7 +8,7 @@ import { ExpenseEditor } from './ExpenseEditor'
 import { useReceiptUpload } from './ReceiptUpload'
 import { BUCKET_NAMES } from './types'
 import type { Bucket, Expense } from './types'
-import { Card, ErrorText, MonthNav, Muted, SectionTitle, Sheet, StatusPill, monthBounds, thisMonth, useLoad } from './ui'
+import { Card, ErrorText, MonthNav, Muted, Sheet, StatusPill, monthBounds, thisMonth, useLoad } from './ui'
 
 type Filter = { label: string; bucket?: Bucket; missing?: boolean }
 
@@ -27,6 +27,7 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Expense | 'new' | null>(null)
   const [adding, setAdding] = useState(false)
+  const [showRecurring, setShowRecurring] = useState(false)
   const { from, to } = monthBounds(month)
   const searching = search.trim().length >= 2
 
@@ -49,6 +50,42 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
         + הוספת הוצאה
       </button>
 
+      <div style={{ display: 'flex', gap: 4, margin: '10px 0 0', padding: 3, background: 'var(--canvas)', borderRadius: 10 }}>
+        <button type="button" style={segment(!showRecurring)} onClick={() => setShowRecurring(false)}>
+          הוצאות
+        </button>
+        <button type="button" style={segment(showRecurring)} onClick={() => setShowRecurring(true)}>
+          תשלומים קבועים
+        </button>
+      </div>
+
+      {showRecurring && (
+        <div style={{ marginTop: 10 }}>
+          {recurring.data && recurring.data.length === 0 && (
+            <Card>
+              <Muted>אין תשלומים קבועים החודש.</Muted>
+            </Card>
+          )}
+          {recurring.data?.map((o) => (
+            <Card key={o.chargeId} style={{ padding: '10px 12px', marginBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <span>
+                  {o.description} <Muted>· {formatOrderDate(o.dueDate)}</Muted>
+                </span>
+                <span style={{ color: o.state === 'ARRIVED' ? 'var(--success)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {formatMoney(o.actualAmount ?? o.expectedAmount)} {o.state === 'ARRIVED' ? '✓ ירד' : o.state === 'MISSING' ? '· לא ירד' : '· עוד יירד'}
+                </span>
+              </div>
+            </Card>
+          ))}
+          <a href="#/settings?tab=finances" style={{ fontSize: 14, color: 'var(--accent)' }}>
+            להוסיף או לשנות תשלום קבוע ›
+          </a>
+        </div>
+      )}
+
+      {!showRecurring && (
+        <>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש ספק או תיאור (כל התקופות)" style={{ ...fieldInputStyle, margin: '10px 0 8px' }} />
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
         {filters.map((f) => (
@@ -58,31 +95,13 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
         ))}
       </div>
 
-      {!searching && !filter.missing && recurring.data && recurring.data.length > 0 && (
-        <>
-          <SectionTitle>קבועות החודש</SectionTitle>
-          {recurring.data.map((o) => (
-            <Card key={o.chargeId} style={{ padding: '8px 12px', marginBottom: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span>
-                  {o.description} <Muted>· {formatOrderDate(o.dueDate)}</Muted>
-                </span>
-                <span style={{ color: o.state === 'ARRIVED' ? 'var(--success)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                  {formatMoney(o.actualAmount ?? o.expectedAmount)} {o.state === 'ARRIVED' ? '✓' : o.state === 'MISSING' ? '· לא ירד' : '· עוד יירד'}
-                </span>
-              </div>
-            </Card>
-          ))}
-          <SectionTitle>כל ההוצאות</SectionTitle>
-        </>
-      )}
-
       <ErrorText>{error}</ErrorText>
       {data && (
         <>
-          <Muted>
-            {data.count} הוצאות · {formatMoney(data.total)}
-          </Muted>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', background: 'var(--canvas)', borderRadius: 10, padding: '10px 12px' }}>
+            <span style={{ fontSize: 15 }}>{data.count === 1 ? 'הוצאה אחת' : `${data.count} הוצאות`}</span>
+            <span style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(Math.round(data.total))}</span>
+          </div>
           {data.items.length === 0 && (
             <Card style={{ marginTop: 8 }}>
               <Muted>אין הוצאות כאן.</Muted>
@@ -108,6 +127,9 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
               </Card>
             ))}
           </div>
+        </>
+      )}
+
         </>
       )}
 
@@ -150,6 +172,20 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
       )}
     </div>
   )
+}
+
+function segment(active: boolean): React.CSSProperties {
+  return {
+    flex: 1,
+    minHeight: 38,
+    border: 'none',
+    borderRadius: 8,
+    background: active ? 'var(--surface)' : 'transparent',
+    color: active ? 'var(--text)' : 'var(--text-muted)',
+    fontWeight: active ? 600 : 400,
+    fontSize: 15,
+    cursor: 'pointer',
+  }
 }
 
 // "Paid 2 of 12" instead of a status, for a purchase in installments still being paid.

@@ -167,6 +167,25 @@ export type Month = {
   storeOrderAlerts: number
   // Her salary by the hours of the month's orders.
   salary: { amount: number; hours: number; rate: number }
+  account: { recurringPaid: number; recurringTotal: number; missingReceipts: number; ordersNotFullyPaid: number; vatDueDate: string; vatPeriod: string }
+}
+
+export type Earnings = {
+  period: string
+  from: string
+  to: string
+  salary: number
+  hours: number
+  rate: number
+  orders: { orderId: string; number: number; customer: string | null; hours: number; rate: number; salary: number }[]
+  sales: number
+  vatOnSales: number
+  orderCosts: number
+  businessCosts: number
+  profitBeforeSalary: number
+  profitAfterSalary: number
+  salesPerHour: number | null
+  previous: { sales: number; salary: number; profitBeforeSalary: number } | null
 }
 
 export type VatPeriod = {

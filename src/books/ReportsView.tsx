@@ -81,9 +81,6 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
               </option>
             ))}
         </select>
-        <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(`${year}-01-01`, `${year}-12-31`, "year")}>
-          {busy === "year" ? "מכין..." : "כל השנה"}
-        </button>
       </div>
       {chosen && (
         <Card>
@@ -109,6 +106,18 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
           </div>
         </>
       )}
+
+      <Card style={{ marginTop: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>כל שנת {year} לרואה החשבון</div>
+            <Muted>כל הקבלות והרשימות של השנה, לדוח השנתי</Muted>
+          </div>
+          <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(`${year}-01-01`, `${year}-12-31`, "year")}>
+            {busy === "year" ? "מכין..." : "הורדת השנה"}
+          </button>
+        </div>
+      </Card>
 
       <button type="button" onClick={() => setShowAnalysis(true)} style={analysisCardStyle}>
         <div style={{ fontSize: 17, fontWeight: 700 }}>ניתוח מפורט ›</div>

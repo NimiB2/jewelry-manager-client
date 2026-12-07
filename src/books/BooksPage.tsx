@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { subItemsOf } from '../shell/navItems'
 import { SubNav } from '../shell/SubNav'
 import type { BooksView } from '../shell/useRoute'
+import { EarningsView } from './EarningsView'
 import { ExpensesView } from './ExpensesView'
 import { MonthView } from './MonthView'
 import { ReceiptUpload } from './ReceiptUpload'
@@ -37,6 +38,7 @@ export function BooksPage({ view }: { view: BooksView }) {
       <div style={{ marginTop: 10 }}>
         {view === 'month' && <MonthView reloadKey={reloadKey} onChanged={changed} />}
         {view === 'expenses' && <ExpensesView reloadKey={reloadKey} onChanged={changed} />}
+        {view === 'earnings' && <EarningsView reloadKey={reloadKey} />}
         {view === 'reports' && <ReportsView reloadKey={reloadKey} />}
       </div>
       <ReceiptUpload onDone={changed} />

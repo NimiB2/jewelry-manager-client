@@ -52,23 +52,29 @@ export function monthBounds(month: string): { from: string; to: string } {
 // Previous / next month, with the month's name in between: the earlier month is on the left, like a calendar line.
 export function MonthNav({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, margin: '4px 0 12px' }}>
-      {/* The page is right-to-left, so the first button sits on the right: the next month. */}
-      <button type="button" onClick={() => onChange(shiftMonth(month, 1))} style={arrowStyle} aria-label="החודש הבא" title="החודש הבא">
-        ›
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '4px 0 12px' }}>
+      {/* Right-to-left: the first button sits on the right, and that is the earlier month. */}
+      <button type="button" onClick={() => onChange(shiftMonth(month, -1))} style={stepStyle}>
+        › הקודם
       </button>
-      <div style={{ minWidth: 130, textAlign: 'center' }}>
-        <div style={{ fontSize: 17, fontWeight: 700 }}>{monthLabel(month)}</div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
-          <span>הבא</span>
-          <span>קודם</span>
-        </div>
-      </div>
-      <button type="button" onClick={() => onChange(shiftMonth(month, -1))} style={arrowStyle} aria-label="החודש הקודם" title="החודש הקודם">
-        ‹
+      <div style={{ minWidth: 120, textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{monthLabel(month)}</div>
+      <button type="button" onClick={() => onChange(shiftMonth(month, 1))} style={stepStyle}>
+        הבא ‹
       </button>
     </div>
   )
+}
+
+const stepStyle: CSSProperties = {
+  minHeight: 36,
+  padding: '0 12px',
+  borderRadius: 18,
+  border: '1px solid var(--border)',
+  background: 'var(--surface)',
+  color: 'var(--text)',
+  fontSize: 14,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
 }
 
 const arrowStyle: CSSProperties = {

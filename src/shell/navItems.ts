@@ -16,6 +16,7 @@ export function subItemsOf(parent: 'finances' | 'products', route: Route): SubIt
     return [
       { label: 'החודש', href: '#/finances', active: view === 'month' },
       { label: 'הוצאות', href: '#/finances/expenses', active: view === 'expenses' },
+      { label: 'משכורת ורווח', href: '#/finances/earnings', active: view === 'earnings' },
       { label: 'דוחות', href: '#/finances/reports', active: view === 'reports' || view === 'analysis' },
     ]
   }

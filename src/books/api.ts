@@ -3,6 +3,7 @@ import type {
   BooksSettings,
   Category,
   Draw,
+  Earnings,
   Expense,
   ExpenseList,
   IntakeResult,
@@ -37,6 +38,8 @@ async function failIfNotOk(response: Response): Promise<void> {
 
 // ── The month ──
 export const getMonth = (month: string) => apiJson<Month>(`/books/month/${month}`)
+export const getEarnings = (year: number, month: number | null) =>
+  apiJson<Earnings>(`/books/earnings/${year}${month ? `?month=${month}` : ''}`)
 export const getVatPeriods = (year: number) => apiJson<VatPeriod[]>(`/books/vat/${year}`)
 export const setBudget = (month: string, amount: number) => apiJson<void>(`/books/budget/${month}`, put({ amount }))
 export const getBooksSettings = () => apiJson<BooksSettings>('/books/settings')

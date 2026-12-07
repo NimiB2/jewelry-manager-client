@@ -67,6 +67,8 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState<number | null>(now.getMonth() + 1)
   const [view, setView] = useState<View>('overview')
+  // Inside the reports tab it is one page, top to bottom (salary and profit has its own tab there).
+  const show = (v: View) => (embedded ? v !== 'pay' : view === v)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [showAllOrders, setShowAllOrders] = useState(false)
   const [data, setData] = useState<Analysis | null>(null)
@@ -158,7 +160,7 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
         </select>
       </div>
 
-      <div style={tabsStyle} role="tablist">
+      <div style={{ ...tabsStyle, display: embedded ? 'none' : tabsStyle.display }} role="tablist">
         {(
           [
             ['overview', 'סקירה'],
@@ -178,7 +180,7 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
 
       {data && totals && (
         <>
-          {view === 'overview' && (
+          {show('overview') && (
             <section aria-label={`סקירה ${periodLabel}`}>
               <Card>
                 <div style={kpiGridStyle}>
@@ -205,7 +207,7 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
             </section>
           )}
 
-          {view === 'expenses' && (
+          {show('expenses') && (
             <section>
               {data.byGroup.length === 0 && <p style={mutedTextStyle}>אין הוצאות בתקופה הזו.</p>}
 
@@ -262,7 +264,7 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
             </section>
           )}
 
-          {view === 'pay' && (
+          {show('pay') && (
             <section>
               <Card title="המשכורת שמגיעה לך">
                 <div style={{ fontSize: 26, fontWeight: 600 }}>{whole(totals.salary)}</div>
@@ -349,7 +351,7 @@ export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean;
             </section>
           )}
 
-          {view === 'products' && (
+          {show('products') && (
             <section>
               <Card>
                 <div style={{ ...kpiGridStyle, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
