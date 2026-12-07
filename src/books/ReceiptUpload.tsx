@@ -60,32 +60,3 @@ export function useReceiptUpload(onDone: () => void): { pick: () => void; busy: 
   return { pick: () => input.current?.click(), busy, ui }
 }
 
-// A small round "+" in the corner of every finance screen: a new receipt, without covering the page.
-export function ReceiptUpload({ onDone }: { onDone: () => void }) {
-  const upload = useReceiptUpload(onDone)
-  return (
-    <>
-      {upload.ui}
-      <button type="button" onClick={upload.pick} disabled={upload.busy} style={fabStyle} aria-label="קבלה חדשה" title="קבלה חדשה">
-        {upload.busy ? '…' : '+'}
-      </button>
-    </>
-  )
-}
-
-const fabStyle: React.CSSProperties = {
-  position: 'fixed',
-  insetInlineEnd: 16,
-  bottom: 84,
-  zIndex: 40,
-  width: 48,
-  height: 48,
-  borderRadius: 24,
-  border: 'none',
-  background: 'var(--accent)',
-  color: 'var(--accent-contrast)',
-  fontSize: 26,
-  lineHeight: 1,
-  boxShadow: 'var(--shadow)',
-  cursor: 'pointer',
-}

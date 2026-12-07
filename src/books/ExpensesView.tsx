@@ -17,6 +17,7 @@ const filters: Filter[] = [
   { label: 'עלות הזמנות', bucket: 'ORDER_COSTS' },
   { label: 'ניהול העסק', bucket: 'OPERATIONS' },
   { label: 'שיווק', bucket: 'MARKETING' },
+  { label: 'ציוד', bucket: 'EQUIPMENT' },
   { label: 'מיסים', bucket: 'AUTHORITIES' },
   { label: 'חסרה קבלה', missing: true },
 ]

@@ -144,7 +144,7 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
   return (
     <>
       <Card>
-        <Muted>כל קטגוריה שייכת לאחד מארבעת הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק ורשויות. אפשר לגרור ⠿ כדי לשנות סדר.</Muted>
+        <Muted>כל קטגוריה שייכת לאחד הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק, ציוד ורשויות. אפשר לגרור ⠿ כדי לשנות סדר.</Muted>
         <ErrorText>{error ?? actionError}</ErrorText>
         {data &&
           BUCKETS.map((bucket) => (

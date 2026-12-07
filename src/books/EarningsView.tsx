@@ -94,6 +94,7 @@ function Profit({ data }: { data: Earnings }) {
         <Row label="עלות הזמנות (חומרים, יציקה, שיבוץ)" value={minus(data.orderCosts)} />
         <Row label="ניהול העסק" value={minus(data.operationsCosts)} />
         <Row label="שיווק" value={minus(data.marketingCosts)} />
+        {data.equipmentCosts > 0 && <Row label="ציוד והשקעות" value={minus(data.equipmentCosts)} />}
         <div style={{ background: 'var(--canvas)', borderRadius: 8, padding: '6px 10px', margin: '6px 0' }}>
           <Row label="רווח העסק" value={whole(data.profitBeforeSalary)} strong />
         </div>

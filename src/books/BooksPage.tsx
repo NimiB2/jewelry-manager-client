@@ -5,7 +5,6 @@ import type { BooksView } from '../shell/useRoute'
 import { EarningsView } from './EarningsView'
 import { ExpensesView } from './ExpensesView'
 import { MonthView } from './MonthView'
-import { ReceiptUpload } from './ReceiptUpload'
 import { ReportsView } from './ReportsView'
 
 const settingsLinkStyle: React.CSSProperties = {
@@ -19,15 +18,15 @@ const settingsLinkStyle: React.CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
-// The books: three screens and one main action (a new receipt) on all of them. Everything that is set once
-// lives in Settings ← כספים.
+// The books. A new receipt is added from the expenses screen; everything that is set once lives in
+// Settings ← כספים.
 export function BooksPage({ view }: { view: BooksView }) {
   // Any change anywhere refreshes the view that is open, so the numbers never go stale.
   const [reloadKey, setReloadKey] = useState(0)
   const changed = () => setReloadKey((k) => k + 1)
 
   return (
-    <div className="screen" style={{ paddingBottom: 90 }}>
+    <div className="screen">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
         <a href="#/settings?tab=finances" style={settingsLinkStyle}>
@@ -41,7 +40,6 @@ export function BooksPage({ view }: { view: BooksView }) {
         {view === 'earnings' && <EarningsView reloadKey={reloadKey} />}
         {view === 'reports' && <ReportsView reloadKey={reloadKey} />}
       </div>
-      <ReceiptUpload onDone={changed} />
     </div>
   )
 }

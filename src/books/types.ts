@@ -1,13 +1,14 @@
 // The books, as the server sends them. Enum values arrive in UPPER_SNAKE_CASE.
 
-export type Bucket = 'ORDER_COSTS' | 'OPERATIONS' | 'MARKETING' | 'AUTHORITIES'
+export type Bucket = 'ORDER_COSTS' | 'OPERATIONS' | 'MARKETING' | 'EQUIPMENT' | 'AUTHORITIES'
 
-export const BUCKETS: Bucket[] = ['ORDER_COSTS', 'OPERATIONS', 'MARKETING', 'AUTHORITIES']
+export const BUCKETS: Bucket[] = ['ORDER_COSTS', 'OPERATIONS', 'MARKETING', 'EQUIPMENT', 'AUTHORITIES']
 
 export const BUCKET_NAMES: Record<Bucket, string> = {
   ORDER_COSTS: 'עלות הזמנות',
   OPERATIONS: 'ניהול העסק',
   MARKETING: 'שיווק וקידום',
+  EQUIPMENT: 'ציוד והשקעות',
   AUTHORITIES: 'מיסים ורשויות',
 }
 
@@ -187,6 +188,7 @@ export type Earnings = {
   orderCosts: number
   operationsCosts: number
   marketingCosts: number
+  equipmentCosts: number
   profitBeforeSalary: number
   taxAdvances: number
   profitAfterSalary: number

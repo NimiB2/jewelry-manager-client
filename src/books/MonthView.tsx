@@ -203,6 +203,9 @@ function MarketingCard({ month, data, onSaved }: { month: string; data: Month; o
               <button type="button" style={primaryButtonStyle} onClick={() => void save()}>
                 שמירה
               </button>
+              <button type="button" style={secondaryButtonStyle} onClick={() => setEditing(null)}>
+                ביטול
+              </button>
             </div>
             <ErrorText>{error}</ErrorText>
           </div>
