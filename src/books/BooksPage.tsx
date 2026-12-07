@@ -7,6 +7,17 @@ import { MonthView } from './MonthView'
 import { ReceiptUpload } from './ReceiptUpload'
 import { ReportsView } from './ReportsView'
 
+const settingsLinkStyle: React.CSSProperties = {
+  padding: '6px 12px',
+  border: '1px solid var(--border)',
+  borderRadius: 18,
+  background: 'var(--surface)',
+  color: 'var(--text-muted)',
+  fontSize: 14,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+}
+
 // The books: three screens and one main action (a new receipt) on all of them. Everything that is set once
 // lives in Settings ← כספים.
 export function BooksPage({ view }: { view: BooksView }) {
@@ -16,7 +27,12 @@ export function BooksPage({ view }: { view: BooksView }) {
 
   return (
     <div className="screen" style={{ paddingBottom: 90 }}>
-      <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
+        <a href="#/settings?tab=finances" style={settingsLinkStyle}>
+          ⚙ הגדרות כספים
+        </a>
+      </div>
       <SubNav items={subItemsOf('finances', { page: 'finances', view })} />
       <div style={{ marginTop: 10 }}>
         {view === 'month' && <MonthView reloadKey={reloadKey} onChanged={changed} />}

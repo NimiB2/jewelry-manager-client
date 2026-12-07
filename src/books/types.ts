@@ -14,10 +14,10 @@ export const BUCKET_NAMES: Record<Bucket, string> = {
 export type ExpenseStatus = 'COMPLETE' | 'MISSING_RECEIPT' | 'AWAITING_CHARGE' | 'MISSING_BOTH' | 'NEEDS_REVIEW'
 
 export const STATUS_NAMES: Record<ExpenseStatus, string> = {
-  COMPLETE: 'מסודרת',
+  COMPLETE: 'הכל מסודר',
   MISSING_RECEIPT: 'חסרה קבלה',
-  AWAITING_CHARGE: 'מחכה לחיוב',
-  MISSING_BOTH: 'בלי קבלה ובלי חיוב',
+  AWAITING_CHARGE: 'עוד לא ירד מהחשבון',
+  MISSING_BOTH: 'חסרה קבלה',
   NEEDS_REVIEW: 'אולי כפולה',
 }
 
@@ -165,7 +165,8 @@ export type Month = {
   material: { expected: number; actual: number; ordersWithoutExpectation: number }
   soldOrders: { incomeId: string; orderId: string | null; orderNumber: number | null; description: string; date: string; amount: number; received: number }[]
   storeOrderAlerts: number
-  inboxCount: number
+  // Her salary by the hours of the month's orders.
+  salary: { amount: number; hours: number; rate: number }
 }
 
 export type VatPeriod = {

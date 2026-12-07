@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { formatMoney } from '../products/format'
 import { uploadReceipts } from './api'
 import type { IntakeResult } from './types'
@@ -8,11 +8,12 @@ const outcomeText: Record<IntakeResult['outcome'], string> = {
   CREATED: 'נוצרה הוצאה',
   ATTACHED: 'צורפה להוצאה קיימת',
   DUPLICATE: 'כבר במערכת',
-  NEEDS_DETAILS: 'מחכה לפרטים בתיבה',
+  NEEDS_DETAILS: 'מחכה לפרטים',
 }
 
-// The main action of the books: photograph or pick receipts, and forget them. Each one is read and placed by itself.
-export function ReceiptUpload({ onDone }: { onDone: () => void }) {
+// Photograph or pick receipts and forget them: each one is read and placed by the server. Returns a function
+// that opens the picker, and the sheets that report what happened, for any button that wants it.
+export function useReceiptUpload(onDone: () => void): { pick: () => void; busy: boolean; ui: ReactNode } {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [results, setResults] = useState<IntakeResult[] | null>(null)
@@ -33,19 +34,9 @@ export function ReceiptUpload({ onDone }: { onDone: () => void }) {
     }
   }
 
-  return (
+  const ui = (
     <>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*,application/pdf"
-        multiple
-        hidden
-        onChange={(e) => void send(e.target.files)}
-      />
-      <button type="button" onClick={() => input.current?.click()} disabled={busy} style={fabStyle} aria-label="קבלה חדשה">
-        {busy ? 'קורא...' : '+ קבלה חדשה'}
-      </button>
+      <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => void send(e.target.files)} />
       {error && (
         <Sheet title="ההעלאה נכשלה" onClose={() => setError(null)}>
           <p>{error}</p>
@@ -55,9 +46,7 @@ export function ReceiptUpload({ onDone }: { onDone: () => void }) {
         <Sheet title={results.length === 1 ? 'הקבלה נקלטה' : `${results.length} קבלות נקלטו`} onClose={() => setResults(null)}>
           {results.map((r, i) => (
             <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontWeight: 600 }}>
-                {r.expense ? `${r.expense.supplierName ?? r.expense.description} · ${formatMoney(r.expense.amount)}` : 'קבלה'}
-              </div>
+              <div style={{ fontWeight: 600 }}>{r.expense ? `${r.expense.supplierName ?? r.expense.description} · ${formatMoney(r.expense.amount)}` : 'קבלה'}</div>
               <div style={{ fontSize: 13, color: r.outcome === 'DUPLICATE' ? 'var(--warning)' : 'var(--text-muted)' }}>
                 {outcomeText[r.outcome]}. {r.message}
               </div>
@@ -67,6 +56,21 @@ export function ReceiptUpload({ onDone }: { onDone: () => void }) {
       )}
     </>
   )
+
+  return { pick: () => input.current?.click(), busy, ui }
+}
+
+// A small round "+" in the corner of every finance screen: a new receipt, without covering the page.
+export function ReceiptUpload({ onDone }: { onDone: () => void }) {
+  const upload = useReceiptUpload(onDone)
+  return (
+    <>
+      {upload.ui}
+      <button type="button" onClick={upload.pick} disabled={upload.busy} style={fabStyle} aria-label="קבלה חדשה" title="קבלה חדשה">
+        {upload.busy ? '…' : '+'}
+      </button>
+    </>
+  )
 }
 
 const fabStyle: React.CSSProperties = {
@@ -74,14 +78,14 @@ const fabStyle: React.CSSProperties = {
   insetInlineEnd: 16,
   bottom: 84,
   zIndex: 40,
-  minHeight: 52,
-  padding: '0 20px',
-  borderRadius: 26,
+  width: 48,
+  height: 48,
+  borderRadius: 24,
   border: 'none',
   background: 'var(--accent)',
   color: 'var(--accent-contrast)',
-  fontSize: 16,
-  fontWeight: 700,
+  fontSize: 26,
+  lineHeight: 1,
   boxShadow: 'var(--shadow)',
   cursor: 'pointer',
 }

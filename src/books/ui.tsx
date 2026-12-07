@@ -49,15 +49,22 @@ export function monthBounds(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` }
 }
 
-// Previous / next month, with the month's name in between. In RTL the "previous" arrow is on the right.
+// Previous / next month, with the month's name in between: the earlier month is on the left, like a calendar line.
 export function MonthNav({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, margin: '4px 0 12px' }}>
-      <button type="button" onClick={() => onChange(shiftMonth(month, -1))} style={arrowStyle} aria-label="החודש הקודם">
+      {/* The page is right-to-left, so the first button sits on the right: the next month. */}
+      <button type="button" onClick={() => onChange(shiftMonth(month, 1))} style={arrowStyle} aria-label="החודש הבא" title="החודש הבא">
         ›
       </button>
-      <div style={{ fontSize: 17, fontWeight: 700, minWidth: 130, textAlign: 'center' }}>{monthLabel(month)}</div>
-      <button type="button" onClick={() => onChange(shiftMonth(month, 1))} style={arrowStyle} aria-label="החודש הבא">
+      <div style={{ minWidth: 130, textAlign: 'center' }}>
+        <div style={{ fontSize: 17, fontWeight: 700 }}>{monthLabel(month)}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
+          <span>הבא</span>
+          <span>קודם</span>
+        </div>
+      </div>
+      <button type="button" onClick={() => onChange(shiftMonth(month, -1))} style={arrowStyle} aria-label="החודש הקודם" title="החודש הקודם">
         ‹
       </button>
     </div>

@@ -3,15 +3,14 @@ import { apiJson } from '../api'
 import { monthName } from '../orders/dates'
 import { formatMoney } from '../products/format'
 import { linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { chipStyle } from '../finances/styles'
-import { navigate } from '../shell/useRoute'
+import { chipStyle, selectStyle } from '../finances/styles'
+import { AnalysisPage } from '../finances/AnalysisPage'
 import { downloadFile, getVatPeriods } from './api'
 import type { VatPeriod } from './types'
 import { Card, ErrorText, Muted, Row, SectionTitle, useLoad } from './ui'
 
 type Analysis = {
-  totals: { income: number; expenses: number; orders: number; averageOrder: number }
-  trend: { year: number; month: number; income: number; expenses: number }[]
+  totals: { income: number; expenses: number; salary: number }
 }
 
 // What goes to the accountant (one tap per period), and a short look at how the business is doing.
@@ -21,6 +20,8 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
   const analysis = useLoad(() => apiJson<Analysis>(`/finances/analysis?year=${year}`), [year, reloadKey])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [other, setOther] = useState("")
+  const [showAnalysis, setShowAnalysis] = useState(false)
 
   async function download(from: string, to: string, key: string) {
     setBusy(key)
@@ -28,21 +29,24 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
     try {
       await downloadFile(`/books/export?from=${from}&to=${to}`, `לרואה החשבון_${from}_${to}.zip`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ההורדה נכשלה')
+      setError(err instanceof Error ? err.message : "ההורדה נכשלה")
     } finally {
       setBusy(null)
     }
   }
 
+  if (showAnalysis) return <AnalysisPage embedded onBack={() => setShowAnalysis(false)} />
+
   // The period to send now: the last one that ended (or the open one, early in the year).
   const list = periods.data ?? []
   const closed = list.filter((p) => !p.isOpen)
   const now = closed.length > 0 ? closed[closed.length - 1] : list[0]
-  const others = list.filter((p) => p !== now && (!p.isOpen || p.sales > 0)).reverse()
+  const chosen = list.find((p) => p.period === other)
+  const t = analysis.data?.totals
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+      <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
         {[year - 1, year].map((y) => (
           <button key={y} type="button" style={chipStyle(y === year)} onClick={() => setYear(y)}>
             {y}
@@ -54,55 +58,78 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
       <SectionTitle>לרואה החשבון</SectionTitle>
       {now && (
         <Card>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <div>
               <div style={{ fontSize: 16, fontWeight: 600 }}>{label(now)}</div>
               <Muted>{summary(now)}</Muted>
             </div>
             <button type="button" style={primaryButtonStyle} disabled={busy !== null} onClick={() => void download(now.from, now.to, now.period)}>
-              {busy === now.period ? 'מכין...' : 'הורדה'}
+              {busy === now.period ? "מכין..." : "הורדה"}
             </button>
           </div>
           <VatLines period={now} />
         </Card>
       )}
-      {others.map((p) => (
-        <Card key={p.period}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+        <select value={other} onChange={(e) => setOther(e.target.value)} style={{ ...selectStyle, flex: 1 }} aria-label="תקופה אחרת">
+          <option value="">תקופה אחרת...</option>
+          {list
+            .filter((p) => p !== now)
+            .map((p) => (
+              <option key={p.period} value={p.period}>
+                {label(p)}
+              </option>
+            ))}
+        </select>
+        <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(`${year}-01-01`, `${year}-12-31`, "year")}>
+          {busy === "year" ? "מכין..." : "כל השנה"}
+        </button>
+      </div>
+      {chosen && (
+        <Card>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <span>
-              {label(p)} <Muted>· {p.balance <= 1 && !p.isOpen ? 'שולם ✓' : summary(p)}</Muted>
+              {label(chosen)} <Muted>· {chosen.balance <= 1 && !chosen.isOpen ? "שולם ✓" : summary(chosen)}</Muted>
             </span>
-            <button type="button" style={linkButtonStyle} disabled={busy !== null} onClick={() => void download(p.from, p.to, p.period)}>
-              {busy === p.period ? 'מכין...' : 'הורדה'}
+            <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(chosen.from, chosen.to, chosen.period)}>
+              {busy === chosen.period ? "מכין..." : "הורדה"}
             </button>
           </div>
         </Card>
-      ))}
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>כל שנת {year}</span>
-          <button type="button" style={secondaryButtonStyle} disabled={busy !== null} onClick={() => void download(`${year}-01-01`, `${year}-12-31`, 'year')}>
-            {busy === 'year' ? 'מכין...' : 'הורדה'}
-          </button>
-        </div>
-        <Muted>בחבילה: כל הקבלות, ורשימות שנפתחות באקסל.</Muted>
-      </Card>
+      )}
 
-      {analysis.data && (
+      {t && (
         <>
-          <SectionTitle>איך העסק הולך</SectionTitle>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-            <Stat label={`רווח ב-${year}`} value={formatMoney(Math.round(analysis.data.totals.income - analysis.data.totals.expenses))} />
-            <Stat label="ממוצע להזמנה" value={formatMoney(Math.round(analysis.data.totals.averageOrder))} />
+          <SectionTitle>{year} במבט אחד</SectionTitle>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
+            <Stat label="נכנס" value={whole(t.income)} />
+            <Stat label="יצא" value={whole(t.expenses)} />
+            <Stat label="רווח" value={whole(t.income - t.expenses)} />
+            <Stat label="משכורות (לפי שעות)" value={whole(t.salary)} />
           </div>
-          <Bars trend={analysis.data.trend} />
-          <button type="button" style={{ ...linkButtonStyle, marginTop: 8 }} onClick={() => navigate('/finances/analysis')}>
-            לניתוח המלא
-          </button>
         </>
       )}
+
+      <button type="button" onClick={() => setShowAnalysis(true)} style={analysisCardStyle}>
+        <div style={{ fontSize: 17, fontWeight: 700 }}>ניתוח מפורט ›</div>
+        <div style={{ fontSize: 14, marginTop: 2 }}>מה הכי נמכר, לאן הולך הכסף, והשוואה לחודש הקודם</div>
+      </button>
     </div>
   )
+}
+
+const whole = (n: number) => formatMoney(Math.round(n))
+
+const analysisCardStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  textAlign: "right",
+  padding: 16,
+  borderRadius: 12,
+  border: "1px solid var(--accent)",
+  background: "var(--accent-bg)",
+  color: "var(--accent)",
+  cursor: "pointer",
 }
 
 function label(p: VatPeriod) {
@@ -143,31 +170,5 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 700 }}>{value}</div>
     </div>
-  )
-}
-
-// Profit of the last six months as plain bars; the latest one is darker.
-function Bars({ trend }: { trend: Analysis['trend'] }) {
-  const profits = trend.map((t) => t.income - t.expenses)
-  const max = Math.max(1, ...profits.map((p) => Math.abs(p)))
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 90 }}>
-        {trend.map((t, i) => (
-          <div key={`${t.year}-${t.month}`} style={{ flex: 1, textAlign: 'center' }}>
-            <div
-              title={formatMoney(Math.round(profits[i]))}
-              style={{
-                height: `${Math.max(4, (Math.max(0, profits[i]) / max) * 80)}px`,
-                background: i === trend.length - 1 ? 'var(--accent)' : 'var(--accent-bg)',
-                borderRadius: '4px 4px 0 0',
-              }}
-            />
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{monthName(t.month).slice(0, 3)}</div>
-          </div>
-        ))}
-      </div>
-      <Muted>רווח בכל חודש</Muted>
-    </Card>
   )
 }

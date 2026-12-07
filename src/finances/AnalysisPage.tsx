@@ -61,7 +61,8 @@ function changePercent(current: number, previous: number): number | null {
 
 // The whole picture in four tabs: an overview, where the money went, what she can draw and what the
 // business earns, and what sold.
-export function AnalysisPage() {
+// Opened inside the reports tab (embedded, with a way back), or on its own address.
+export function AnalysisPage({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void } = {}) {
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState<number | null>(now.getMonth() + 1)
@@ -122,9 +123,17 @@ export function AnalysisPage() {
   const maxSalary = data ? Math.max(1, ...data.months.map((m) => m.salary)) : 1
 
   return (
-    <div className="screen">
-      <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
-      <SubNav items={subItemsOf('finances', { page: 'finances', view: 'analysis' })} />
+    <div className={embedded ? undefined : 'screen'}>
+      {embedded ? (
+        <button type="button" onClick={onBack} style={backStyle}>
+          › חזרה לדוחות
+        </button>
+      ) : (
+        <>
+          <h1 style={{ margin: '0 0 8px' }}>כספים</h1>
+          <SubNav items={subItemsOf('finances', { page: 'finances', view: 'analysis' })} />
+        </>
+      )}
 
       <div style={{ display: 'flex', gap: 8, margin: '10px 0' }}>
         <select
@@ -725,4 +734,16 @@ const salaryTrackStyle: CSSProperties = {
   borderRadius: 3,
   background: 'var(--border)',
   overflow: 'hidden',
+}
+
+const backStyle: CSSProperties = {
+  minHeight: 40,
+  padding: '0 14px',
+  marginBottom: 10,
+  border: '1px solid var(--border)',
+  borderRadius: 20,
+  background: 'var(--surface)',
+  color: 'var(--accent)',
+  fontSize: 15,
+  cursor: 'pointer',
 }
