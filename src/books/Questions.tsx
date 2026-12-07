@@ -10,6 +10,7 @@ import {
   chargeAsExpense,
   chargesAsExpenses,
   completeDocument,
+  createExpense,
   confirmSupplier,
   dismissDocument,
   getCategories,
@@ -84,6 +85,7 @@ export function Questions({ reloadKey, onChanged }: { reloadKey: number; onChang
           key={item.key}
           item={item}
           suppliers={suppliers}
+          categories={categories}
           act={act}
           openExpense={(id) => void getExpense(id).then(setEditing)}
           onCharge={() => setCharge(item)}
@@ -139,6 +141,7 @@ export function Questions({ reloadKey, onChanged }: { reloadKey: number; onChang
 type QuestionProps = {
   item: InboxItem
   suppliers: Supplier[]
+  categories: Category[]
   act: (action: () => Promise<unknown>) => Promise<void>
   openExpense: (id: string) => void
   onCharge: () => void
@@ -147,8 +150,9 @@ type QuestionProps = {
 
 const money = (n: number | null) => formatMoney(n ?? 0)
 
-function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: QuestionProps) {
+function Question({ item, suppliers, categories, act, openExpense, onCharge, onReceipt }: QuestionProps) {
   const [always, setAlways] = useState(false)
+  const [vatPaid, setVatPaid] = useState<{ date: string; amount: string } | null>(null)
   const [target, setTarget] = useState('')
   const [budget, setBudgetValue] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
@@ -311,8 +315,53 @@ function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: Qu
     case 'VAT_PERIOD_DUE':
       return (
         <>
-          <Ask text={`${item.title}: לשלם בערך ${money(item.amount)}`} sub="הסכום בחבילה לרואה החשבון." />
-          <Choice primary onClick={() => navigate('/finances/reports')}>
+          <Ask text={`${item.title}: לשלם בערך ${money(item.amount)}`} sub="הערכה. הסכום המדויק אצל רואה החשבון." />
+          {!vatPaid && (
+            <Choice
+              primary
+              hint="רושם את התשלום, והתקופה נסגרת"
+              onClick={() => setVatPaid({ date: todayIso(), amount: item.amount ? String(Math.round(item.amount * 100) / 100) : '' })}
+            >
+              שילמתי
+            </Choice>
+          )}
+          {vatPaid && (
+            <div style={{ marginTop: 6 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input type="date" value={vatPaid.date} onChange={(e) => setVatPaid({ ...vatPaid, date: e.target.value })} style={fieldInputStyle} aria-label="תאריך התשלום" />
+                <input inputMode="decimal" value={vatPaid.amount} onChange={(e) => setVatPaid({ ...vatPaid, amount: e.target.value })} style={fieldInputStyle} aria-label="כמה שילמת" />
+              </div>
+              <Muted>כמה שילמת בפועל ומתי. כשהחיוב יגיע מהבנק, הוא יתחבר לכאן לבד.</Muted>
+              <Choice
+                primary
+                onClick={() => {
+                  const amount = Number(vatPaid.amount)
+                  const vatCategory = categories.find((c) => c.isVatPayment)
+                  if (!(amount > 0) || !vatCategory) return
+                  void act(() =>
+                    createExpense({
+                      date: vatPaid.date,
+                      amount,
+                      description: `תשלום ${item.title}`,
+                      vatAmount: null,
+                      supplierId: null,
+                      supplierName: null,
+                      categoryId: vatCategory.id,
+                      orderId: null,
+                      notes: null,
+                      noReceiptNeeded: true,
+                      paidOutsideBank: false,
+                      vatPeriod: item.period,
+                      expectedChargeId: null,
+                    }),
+                  )
+                }}
+              >
+                שמירה
+              </Choice>
+            </div>
+          )}
+          <Choice hint="להוריד את החבילה לרואה החשבון" onClick={() => navigate('/finances/reports')}>
             לדוחות
           </Choice>
         </>
