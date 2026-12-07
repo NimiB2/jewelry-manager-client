@@ -91,16 +91,18 @@ function Profit({ data }: { data: Earnings }) {
       <Card>
         <Row label="מכירות" value={whole(data.sales)} />
         <Row label={<span style={{ color: 'var(--warning)' }}>מע״מ (לא שלך, הולך לרשויות)</span>} value={<span style={{ color: 'var(--warning)' }}>{minus(data.vatOnSales)}</span>} />
-        <Row label="עלות חומרים להזמנות" value={minus(data.orderCosts)} />
-        <Row label="הוצאות העסק" value={minus(data.businessCosts)} />
+        <Row label="עלות הזמנות (חומרים, יציקה, שיבוץ)" value={minus(data.orderCosts)} />
+        <Row label="ניהול העסק" value={minus(data.operationsCosts)} />
+        <Row label="שיווק" value={minus(data.marketingCosts)} />
         <div style={{ background: 'var(--canvas)', borderRadius: 8, padding: '6px 10px', margin: '6px 0' }}>
-          <Row label="רווח לפני משכורת" value={whole(data.profitBeforeSalary)} strong />
+          <Row label="רווח העסק" value={whole(data.profitBeforeSalary)} strong />
         </div>
+        <Row label="מקדמות מס וביטוח לאומי" value={minus(data.taxAdvances)} />
         <Row label="המשכורת שלך" value={minus(data.salary)} />
         <div style={{ background: data.profitAfterSalary >= 0 ? 'var(--success-bg)' : 'var(--danger-bg)', borderRadius: 8, padding: '6px 10px', marginTop: 6 }}>
           <Row label="נשאר לעסק" value={<span style={{ color: data.profitAfterSalary >= 0 ? 'var(--success)' : 'var(--danger)' }}>{whole(data.profitAfterSalary)}</span>} strong />
         </div>
-        <Muted>הסכומים בלי מע״מ. מקדמות מס וביטוח לאומי משולמות מהרווח, ולכן הן לא כאן.</Muted>
+        <Muted>ההוצאות בלי מע״מ. מקדמות המס והביטוח הלאומי הן מס על הרווח, ולכן הן אחרי "רווח העסק". תשלומי מע״מ לא מופיעים כאן.</Muted>
       </Card>
     </>
   )

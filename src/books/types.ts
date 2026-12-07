@@ -184,8 +184,10 @@ export type Earnings = {
   sales: number
   vatOnSales: number
   orderCosts: number
-  businessCosts: number
+  operationsCosts: number
+  marketingCosts: number
   profitBeforeSalary: number
+  taxAdvances: number
   profitAfterSalary: number
   salesPerHour: number | null
   previous: { sales: number; salary: number; profitBeforeSalary: number } | null
