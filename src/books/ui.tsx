@@ -224,3 +224,9 @@ export function Row({ label, value, strong }: { label: ReactNode; value: ReactNo
     </div>
   )
 }
+
+// A to Z the way a person reads a list: quotes, spaces and signs at the start do not count, and case is ignored.
+export function compareNames(a: string, b: string) {
+  const plain = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '')
+  return plain(a).localeCompare(plain(b), 'he', { sensitivity: 'base', numeric: true })
+}

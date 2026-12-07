@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { fieldInputStyle } from '../products/productStyles'
 import type { Supplier } from './types'
+import { compareNames } from './ui'
 
 type Props = {
   suppliers: Supplier[]
@@ -20,7 +21,7 @@ export function SupplierPicker({ suppliers, supplierId, name, onChange }: Props)
   const exact = suppliers.find((s) => s.id === supplierId)
 
   const matches = useMemo(() => {
-    const byName = (a: Supplier, b: Supplier) => a.name.localeCompare(b.name, 'he')
+    const byName = (a: Supplier, b: Supplier) => compareNames(a.name, b.name)
     // Nothing typed, or a supplier already chosen: her whole list, A to Z (old suppliers only when searched).
     if (showAll || text.length === 0 || exact) return suppliers.filter((s) => !s.isArchived).sort(byName)
     return suppliers

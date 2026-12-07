@@ -17,7 +17,7 @@ import {
 } from './api'
 import { BUCKETS, BUCKET_NAMES } from './types'
 import type { Category, Supplier } from './types'
-import { Card, ErrorText, Muted, Sheet, useLoad } from './ui'
+import { Card, ErrorText, Muted, Sheet, compareNames, useLoad } from './ui'
 
 // One name per supplier. Similar names are suggested one group at a time; any two can also be joined by hand.
 export function SuppliersView() {
@@ -47,7 +47,7 @@ export function SuppliersView() {
   // A to Z, like a phone book: easier to find a name than by how much she bought.
   const shown = all
     .filter((s) => !text || s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
-    .sort((a, b) => a.name.localeCompare(b.name, 'he'))
+    .sort((a, b) => compareNames(a.name, b.name))
   const picked = all.filter((s) => chosen.includes(s.id))
   // A search looks in the old ones too; otherwise they wait folded at the bottom.
   const active = shown.filter((s) => !s.isArchived)
