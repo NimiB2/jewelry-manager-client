@@ -44,7 +44,10 @@ export function SuppliersView() {
 
   const text = filter.trim().toLowerCase()
   const all = data ?? []
-  const shown = all.filter((s) => !text || s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
+  // A to Z, like a phone book: easier to find a name than by how much she bought.
+  const shown = all
+    .filter((s) => !text || s.name.toLowerCase().includes(text) || s.aliases.some((a) => a.toLowerCase().includes(text)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'he'))
   const picked = all.filter((s) => chosen.includes(s.id))
   // A search looks in the old ones too; otherwise they wait folded at the bottom.
   const active = shown.filter((s) => !s.isArchived)
