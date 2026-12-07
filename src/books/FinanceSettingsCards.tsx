@@ -152,19 +152,28 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
         <Muted>כל קטגוריה שייכת לאחד הסעיפים, וכך המסך יודע להפריד בין עלות הזמנות, ניהול העסק, שיווק, ציוד ורשויות. אפשר לגרור ⠿ כדי לשנות סדר.</Muted>
         <ErrorText>{error ?? actionError}</ErrorText>
         {data &&
-          BUCKETS.map((bucket) => (
-            <BucketGroup
-              key={`${bucket}-${data.map((c) => c.id + c.bucket).join()}`}
-              bucket={bucket}
-              categories={data.filter((c) => c.bucket === bucket)}
-              onReorder={(ids) =>
-                // The order is saved for all of them at once: this group's new order, the others as they were.
-                void act(() => reorderCategories(BUCKETS.flatMap((b) => (b === bucket ? ids : data.filter((c) => c.bucket === b).map((c) => c.id)))))
-              }
-              onSave={(id, body) => void act(() => updateCategory(id, body))}
-              onDelete={(id) => void act(() => deleteCategory(id))}
-            />
-          ))}
+          SECTIONS.map((section) => {
+            const group = (bucket: Bucket) => (
+              <BucketGroup
+                key={`${bucket}-${data.map((c) => c.id + c.bucket).join()}`}
+                bucket={bucket}
+                categories={data.filter((c) => c.bucket === bucket)}
+                onReorder={(ids) =>
+                  // The order is saved for all of them at once: this group's new order, the others as they were.
+                  void act(() => reorderCategories(BUCKETS.flatMap((b) => (b === bucket ? ids : data.filter((c) => c.bucket === b).map((c) => c.id)))))
+                }
+                onSave={(id, body) => void act(() => updateCategory(id, body))}
+                onDelete={(id) => void act(() => deleteCategory(id))}
+              />
+            )
+            if (typeof section === 'string') return group(section)
+            return (
+              <div key={section.title} style={{ marginTop: 16 }}>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{section.title}</div>
+                <div style={{ borderInlineStart: '2px solid var(--border)', paddingInlineStart: 10 }}>{section.buckets.map(group)}</div>
+              </div>
+            )
+          })}
         <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="קטגוריה חדשה" style={fieldInputStyle} />
           <select value={newBucket} onChange={(e) => setNewBucket(e.target.value as Bucket)} style={selectStyle}>
@@ -192,6 +201,14 @@ export function Categories({ reloadKey }: { reloadKey: number }) {
     </>
   )
 }
+
+// How the sections are shown. "הוצאות שוטפות" only gathers two sections on screen; it is not a section of its own.
+const SECTIONS: (Bucket | { title: string; buckets: Bucket[] })[] = [
+  'ORDER_COSTS',
+  { title: 'הוצאות שוטפות', buckets: ['OPERATIONS', 'AUTHORITIES'] },
+  'MARKETING',
+  'EQUIPMENT',
+]
 
 type CategoryBody = { name: string; bucket: Bucket; isVatPayment: boolean }
 
