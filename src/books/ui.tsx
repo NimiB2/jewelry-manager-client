@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { monthName } from '../orders/dates'
 import { cardStyle } from '../products/productStyles'
 import type { ExpenseStatus } from './types'
@@ -160,7 +161,8 @@ export function StatusPill({ status }: { status: ExpenseStatus }) {
   )
 }
 
-// A panel that slides over the screen (from the bottom on a phone). Closing never loses saved data.
+// A window in the middle of the screen. It is drawn on the page itself (a portal), so nothing it sits inside
+// can push it out of view. Closing never loses saved data.
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -168,7 +170,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  return createPortal(
     <div style={overlayStyle} onClick={onClose}>
       <div style={sheetStyle} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
@@ -179,7 +181,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -189,18 +192,19 @@ const overlayStyle: CSSProperties = {
   background: 'rgba(0,0,0,0.35)',
   zIndex: 60,
   display: 'flex',
-  alignItems: 'flex-end',
+  alignItems: 'center',
   justifyContent: 'center',
+  padding: 16,
 }
 
 const sheetStyle: CSSProperties = {
   background: 'var(--bg)',
   width: '100%',
   maxWidth: 560,
-  maxHeight: '92vh',
+  maxHeight: '88vh',
   overflowY: 'auto',
-  borderRadius: '16px 16px 0 0',
-  padding: '16px 16px 28px',
+  borderRadius: 16,
+  padding: '16px 16px 24px',
   boxShadow: 'var(--shadow)',
 }
 

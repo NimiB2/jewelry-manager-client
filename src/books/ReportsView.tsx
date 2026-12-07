@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { apiJson } from '../api'
 import { monthName } from '../orders/dates'
 import { formatMoney } from '../products/format'
-import { linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
+import { cardStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from "../products/productStyles"
 import { selectStyle } from '../finances/styles'
 import { AnalysisPage } from '../finances/AnalysisPage'
 import { downloadFile, getVatPeriods } from './api'
@@ -46,32 +46,30 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
 
   return (
     <div>
-      <select value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ ...selectStyle, width: 120, marginBottom: 12 }} aria-label="שנה">
-        {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
+      <SectionTitle>לרואה החשבון</SectionTitle>
       <ErrorText>{error ?? periods.error}</ErrorText>
 
-      <SectionTitle>לרואה החשבון</SectionTitle>
-      {now && (
-        <Card>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>{label(now)}</div>
+      {/* Year, the period to send now, and any other period, on one row (it wraps on a narrow phone). */}
+      <div style={{ display: "flex", gap: 8, alignItems: "stretch", flexWrap: "wrap", marginBottom: 6 }}>
+        <select value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ ...selectStyle, width: 100 }} aria-label="שנה">
+          {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+        {now && (
+          <div style={{ ...cardStyle, flex: "2 1 260px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 12px" }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{label(now)}</div>
               <Muted>{summary(now)}</Muted>
             </div>
-            <button type="button" style={primaryButtonStyle} disabled={busy !== null} onClick={() => void download(now.from, now.to, now.period)}>
+            <button type="button" style={{ ...primaryButtonStyle, minHeight: 40 }} disabled={busy !== null} onClick={() => void download(now.from, now.to, now.period)}>
               {busy === now.period ? "מכין..." : "הורדה"}
             </button>
           </div>
-          <VatLines period={now} />
-        </Card>
-      )}
-      <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-        <select value={other} onChange={(e) => setOther(e.target.value)} style={{ ...selectStyle, flex: 1 }} aria-label="תקופה אחרת">
+        )}
+        <select value={other} onChange={(e) => setOther(e.target.value)} style={{ ...selectStyle, flex: "1 1 160px" }} aria-label="תקופה אחרת">
           <option value="">תקופה אחרת...</option>
           {list
             .filter((p) => p !== now)
@@ -82,6 +80,7 @@ export function ReportsView({ reloadKey }: { reloadKey: number }) {
             ))}
         </select>
       </div>
+      {now && <VatLines period={now} />}
       {chosen && (
         <Card>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

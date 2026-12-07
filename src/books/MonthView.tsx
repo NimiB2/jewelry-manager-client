@@ -3,10 +3,11 @@ import { formatOrderDate, todayIso } from '../orders/dates'
 import { formatMoney } from '../products/format'
 import { fieldInputStyle, fieldLabelStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
 import { navigate } from '../shell/useRoute'
-import { addDraw, deleteDraw, getDraws, getMonth, markRecurringPaid } from './api'
+import { addDraw, deleteDraw, getDraws, getMonth, markRecurringPaid, setBudget } from './api'
+import { IncomeSheet } from './IncomeSheet'
 import { Questions } from './Questions'
 import type { Month } from './types'
-import { Card, ErrorText, MonthNav, Muted, Row, SectionTitle, Sheet, monthBounds, thisMonth, useLoad } from './ui'
+import { Card, ErrorText, MonthNav, Muted, Row, SectionTitle, Sheet, monthBounds, monthLabel, shiftMonth, thisMonth, useLoad } from './ui'
 
 const whole = (n: number) => formatMoney(Math.round(n))
 const hoursFormat = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 })
@@ -17,6 +18,7 @@ export function MonthView({ reloadKey, onChanged }: { reloadKey: number; onChang
   const [month, setMonth] = useState(thisMonth())
   const { data, error, reload } = useLoad(() => getMonth(month), [month, reloadKey])
   const [showDraw, setShowDraw] = useState(false)
+  const [addingIncome, setAddingIncome] = useState(false)
   const current = month === thisMonth()
 
   return (
@@ -29,11 +31,25 @@ export function MonthView({ reloadKey, onChanged }: { reloadKey: number; onChang
         <>
           <CanDraw data={data} onDraw={() => setShowDraw(true)} />
           <SalaryMath data={data} onChange={reload} />
+          <MarketingCard month={month} data={data} onSaved={reload} />
+          <button type="button" style={{ ...secondaryButtonStyle, width: '100%', marginBottom: 12 }} onClick={() => setAddingIncome(true)}>
+            + הוספת הכנסה
+          </button>
           <Attention data={data} />
           <Draws month={month} reloadKey={reloadKey} onChange={reload} />
         </>
       )}
 
+      {addingIncome && (
+        <IncomeSheet
+          onClose={() => setAddingIncome(false)}
+          onSaved={() => {
+            setAddingIncome(false)
+            reload()
+            onChanged()
+          }}
+        />
+      )}
       {showDraw && data && (
         <DrawSheet
           suggested={data.draw.leftToDraw}
@@ -132,6 +148,74 @@ function SalaryMath({ data, onChange }: { data: Month; onChange: () => void }) {
           רק הכסף של החודש נספר. תשלום מע״מ על תקופה קודמת לא יורד כאן, כי שמת אותו בצד בחודשים הקודמים.
           {data.vat.expensesWithUnknownVat > 0 ? ` ${data.vat.expensesWithUnknownVat} הוצאות בלי מע״מ ידוע, אז המע״מ משוער.` : ''}
         </Muted>
+      </Card>
+    </>
+  )
+}
+
+// The marketing budget of the month on screen, and the one for next month, set right here.
+function MarketingCard({ month, data, onSaved }: { month: string; data: Month; onSaved: () => void }) {
+  const m = data.marketing
+  const next = shiftMonth(month, 1)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const used = m.budget && m.budget > 0 ? Math.min(1, m.spent / m.budget) : 0
+
+  function edit(target: string, start: number | null) {
+    setEditing(target)
+    setAmount(start === null ? '' : String(start))
+    setError(null)
+  }
+
+  async function save() {
+    if (amount === '' || Number(amount) < 0) return setError('צריך סכום')
+    try {
+      await setBudget(editing!, Number(amount))
+      setEditing(null)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'השמירה נכשלה')
+    }
+  }
+
+  return (
+    <>
+      <SectionTitle>שיווק</SectionTitle>
+      <Card>
+        {m.budget !== null ? (
+          <>
+            <Row label={`תקציב ${monthLabel(month)}`} value={whole(m.budget)} />
+            <Row label="הוצא" value={whole(m.spent)} />
+            <div style={{ height: 8, background: 'var(--canvas)', borderRadius: 4, margin: '6px 0' }}>
+              <div style={{ width: `${used * 100}%`, height: 8, borderRadius: 4, background: used >= 1 ? 'var(--danger)' : '#b7b1ee' }} />
+            </div>
+            <Row label="נשאר" value={whole(m.remaining ?? 0)} strong />
+          </>
+        ) : (
+          <Muted>לא נקבע תקציב שיווק ל{monthLabel(month)}.{m.spent > 0 ? ` הוצא ${whole(m.spent)}.` : ''}</Muted>
+        )}
+        {editing ? (
+          <div style={{ marginTop: 8 }}>
+            <label style={fieldLabelStyle}>תקציב ל{monthLabel(editing)}</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} style={fieldInputStyle} />
+              <button type="button" style={primaryButtonStyle} onClick={() => void save()}>
+                שמירה
+              </button>
+            </div>
+            <ErrorText>{error}</ErrorText>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <button type="button" style={secondaryButtonStyle} onClick={() => edit(month, m.budget ?? m.suggestedBudget)}>
+              {m.budget === null ? 'לקבוע לחודש הזה' : 'לשנות'}
+            </button>
+            <button type="button" style={secondaryButtonStyle} onClick={() => edit(next, m.budget ?? m.suggestedBudget)}>
+              לקבוע ל{monthLabel(next)}
+            </button>
+          </div>
+        )}
       </Card>
     </>
   )
