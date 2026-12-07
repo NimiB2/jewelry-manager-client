@@ -118,7 +118,7 @@ function TidyPreviewCard() {
   if (error) return <ErrorText>{error}</ErrorText>
   if (!data) return <Muted>סופר...</Muted>
   const a = data.actions
-  const anything = a.categoryFills + a.supplierDefaults + a.chargeLinks + a.merges + a.expensesFromCharges + a.ignoredCharges > 0
+  const anything = a.categoryFills + a.supplierDefaults + a.chargeLinks + a.transferLinks + a.merges + a.expensesFromCharges + a.ignoredCharges > 0
 
   return (
     <>
@@ -144,6 +144,7 @@ function TidyPreviewCard() {
         <Row label="הוצאות שיקבלו קטגוריה" value={a.categoryFills} />
         <Row label="ספקים שיקבלו קטגוריה רגילה" value={a.supplierDefaults} />
         <Row label="חיובים שיתחברו להוצאה שלהם" value={a.chargeLinks} />
+        <Row label="העברות ביט ופייבוקס שיתחברו לפי סכום ותאריך" value={a.transferLinks} />
         <Row label="הוצאות כפולות שיתאחדו" value={a.merges} />
         <Row label="חיובים של ספק מוכר שיהפכו להוצאה" value={a.expensesFromCharges} />
         <Row label="חיובים של העברות שלך שיסומנו" value={a.ignoredCharges} />

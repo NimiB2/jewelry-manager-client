@@ -307,6 +307,7 @@ export type TidyPreview = {
     categoryFills: number
     supplierDefaults: number
     chargeLinks: number
+    transferLinks: number
     merges: number
     expensesFromCharges: number
     ignoredCharges: number

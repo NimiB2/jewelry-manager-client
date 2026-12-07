@@ -156,7 +156,8 @@ function Question({ item, suppliers, act, openExpense, onCharge, onReceipt }: Qu
           <Ask text={`ראיתי חיוב של ${money(item.amount)} מ"${item.title}"`} sub={`${date} · מה זה היה?`} />
           {item.candidates?.map((c) => (
             <Choice key={c.id} primary onClick={() => void act(() => linkChargeTo(item.lineId!, c.id))}>
-              התשלום של {c.supplierName ?? c.description} ({formatOrderDate(c.date)})
+              {c.supplierName ?? c.description} · {money(c.amount)} · {formatOrderDate(c.date)}
+              {c.documents.length > 0 ? ' · יש קבלה' : ''}
             </Choice>
           ))}
           <Choice primary={!item.candidates?.length} onClick={onCharge}>
