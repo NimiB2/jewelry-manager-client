@@ -1,137 +1,56 @@
 import { useState } from 'react'
+import { apiJson } from '../api'
 import { formatOrderDate } from '../orders/dates'
 import { formatMoney } from '../products/format'
-import { fieldInputStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
-import { chipStyle } from '../finances/styles'
-import { getRecurringMonth, listExpenses } from './api'
+import { fieldInputStyle, linkButtonStyle, primaryButtonStyle, secondaryButtonStyle } from '../products/productStyles'
+import { selectStyle } from '../finances/styles'
+import { navigate } from '../shell/useRoute'
+import { getMonth, getRecurringMonth, listExpenses } from './api'
 import { ExpenseEditor } from './ExpenseEditor'
+import { IncomeSheet } from './IncomeSheet'
 import { useReceiptUpload } from './ReceiptUpload'
-import { BUCKET_NAMES } from './types'
+import { BUCKETS, BUCKET_NAMES } from './types'
 import type { Bucket, Expense } from './types'
 import { Card, ErrorText, MonthNav, Muted, Sheet, StatusPill, monthBounds, thisMonth, useLoad } from './ui'
 
-type Filter = { label: string; bucket?: Bucket; missing?: boolean }
-
-const filters: Filter[] = [
-  { label: 'הכל' },
-  { label: 'עלות הזמנות', bucket: 'ORDER_COSTS' },
-  { label: 'ניהול העסק', bucket: 'OPERATIONS' },
-  { label: 'שיווק', bucket: 'MARKETING' },
-  { label: 'ציוד', bucket: 'EQUIPMENT' },
-  { label: 'מיסים', bucket: 'AUTHORITIES' },
-  { label: 'חסרה קבלה', missing: true },
-]
-
+// The money of a month in one place: what went out and what came in, with one button for each.
 export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onChanged: () => void }) {
   const [month, setMonth] = useState(thisMonth())
-  const [filter, setFilter] = useState<Filter>(filters[0])
-  const [search, setSearch] = useState('')
+  const [side, setSide] = useState<'out' | 'in'>('out')
   const [editing, setEditing] = useState<Expense | 'new' | null>(null)
   const [adding, setAdding] = useState(false)
-  const [showRecurring, setShowRecurring] = useState(false)
-  const { from, to } = monthBounds(month)
-  const searching = search.trim().length >= 2
+  const [addingIncome, setAddingIncome] = useState(false)
+  const [search, setSearch] = useState('')
+  const searching = side === 'out' && search.trim().length >= 2
 
-  const { data, error, reload } = useLoad(
-    () => listExpenses({ ...(searching ? { q: search.trim() } : { from, to }), bucket: filter.bucket, status: filter.missing ? 'MISSING_RECEIPT' : undefined }),
-    [month, filter, search, reloadKey],
-  )
-  const recurring = useLoad(() => getRecurringMonth(month), [month, reloadKey])
-  const changed = () => {
-    reload()
-    recurring.reload()
-    onChanged()
-  }
+  const changed = () => onChanged()
   const upload = useReceiptUpload(changed)
 
   return (
     <div>
       {!searching && <MonthNav month={month} onChange={setMonth} />}
-      <button type="button" style={{ ...primaryButtonStyle, width: '100%', minHeight: 50, fontSize: 17 }} onClick={() => setAdding(true)}>
-        + הוספת הוצאה
-      </button>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" style={{ ...primaryButtonStyle, flex: 1, minHeight: 48, fontSize: 16 }} onClick={() => setAdding(true)}>
+          + הוצאה
+        </button>
+        <button type="button" style={{ ...secondaryButtonStyle, flex: 1, minHeight: 48, fontSize: 16 }} onClick={() => setAddingIncome(true)}>
+          + הכנסה
+        </button>
+      </div>
 
-      <div style={{ display: 'flex', gap: 4, margin: '10px 0 0', padding: 3, background: 'var(--canvas)', borderRadius: 10 }}>
-        <button type="button" style={segment(!showRecurring)} onClick={() => setShowRecurring(false)}>
+      <div style={{ display: 'flex', gap: 4, margin: '10px 0', padding: 3, background: 'var(--canvas)', borderRadius: 10 }}>
+        <button type="button" style={segment(side === 'out')} onClick={() => setSide('out')}>
           הוצאות
         </button>
-        <button type="button" style={segment(showRecurring)} onClick={() => setShowRecurring(true)}>
-          תשלומים קבועים
+        <button type="button" style={segment(side === 'in')} onClick={() => setSide('in')}>
+          הכנסות
         </button>
       </div>
 
-      {showRecurring && (
-        <div style={{ marginTop: 10 }}>
-          {recurring.data && recurring.data.length === 0 && (
-            <Card>
-              <Muted>אין תשלומים קבועים החודש.</Muted>
-            </Card>
-          )}
-          {recurring.data?.map((o) => (
-            <Card key={o.chargeId} style={{ padding: '10px 12px', marginBottom: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span>
-                  {o.description} <Muted>· {formatOrderDate(o.dueDate)}</Muted>
-                </span>
-                <span style={{ color: o.state === 'ARRIVED' ? 'var(--success)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                  {formatMoney(o.actualAmount ?? o.expectedAmount)} {o.state === 'ARRIVED' ? '✓ ירד' : o.state === 'MISSING' ? '· לא ירד' : '· עוד יירד'}
-                </span>
-              </div>
-            </Card>
-          ))}
-          <a href="#/settings?tab=finances" style={{ fontSize: 14, color: 'var(--accent)' }}>
-            להוסיף או לשנות תשלום קבוע ›
-          </a>
-        </div>
-      )}
-
-      {!showRecurring && (
-        <>
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש ספק או תיאור (כל התקופות)" style={{ ...fieldInputStyle, margin: '10px 0 8px' }} />
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-        {filters.map((f) => (
-          <button key={f.label} type="button" style={chipStyle(filter.label === f.label)} onClick={() => setFilter(f)}>
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <ErrorText>{error}</ErrorText>
-      {data && (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', background: 'var(--canvas)', borderRadius: 10, padding: '10px 12px' }}>
-            <span style={{ fontSize: 15 }}>{data.count === 1 ? 'הוצאה אחת' : `${data.count} הוצאות`}</span>
-            <span style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(Math.round(data.total))}</span>
-          </div>
-          {data.items.length === 0 && (
-            <Card style={{ marginTop: 8 }}>
-              <Muted>אין הוצאות כאן.</Muted>
-            </Card>
-          )}
-          <div style={{ marginTop: 8 }}>
-            {data.items.map((e) => (
-              <Card key={e.id} onClick={() => setEditing(e)}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{e.supplierName ?? e.description}</div>
-                    <Muted>
-                      {formatOrderDate(e.date)}
-                      {e.supplierName && e.description !== e.supplierName ? ` · ${e.description}` : ''}
-                      {e.categoryName ? ` · ${e.categoryName}` : e.bucket ? ` · ${BUCKET_NAMES[e.bucket]}` : ''}
-                    </Muted>
-                  </div>
-                  <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
-                    <div style={{ fontWeight: 600 }}>{formatMoney(e.amount)}</div>
-                    {installments(e) ?? <StatusPill status={e.status} />}
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
-
-        </>
+      {side === 'out' ? (
+        <Expenses month={month} reloadKey={reloadKey} search={search} setSearch={setSearch} searching={searching} onOpen={setEditing} />
+      ) : (
+        <Incomes month={month} reloadKey={reloadKey} onChanged={changed} />
       )}
 
       {adding && (
@@ -160,6 +79,16 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
           <Muted>למשל תשלום במזומן, או כשהקבלה תגיע אחר כך.</Muted>
         </Sheet>
       )}
+      {addingIncome && (
+        <IncomeSheet
+          onClose={() => setAddingIncome(false)}
+          onSaved={() => {
+            setAddingIncome(false)
+            setSide('in')
+            changed()
+          }}
+        />
+      )}
       {upload.ui}
       {editing && (
         <ExpenseEditor
@@ -175,6 +104,178 @@ export function ExpensesView({ reloadKey, onChanged }: { reloadKey: number; onCh
   )
 }
 
+function Expenses({
+  month,
+  reloadKey,
+  search,
+  setSearch,
+  searching,
+  onOpen,
+}: {
+  month: string
+  reloadKey: number
+  search: string
+  setSearch: (s: string) => void
+  searching: boolean
+  onOpen: (e: Expense) => void
+}) {
+  const [bucket, setBucket] = useState<Bucket | ''>('')
+  const [missing, setMissing] = useState(false)
+  const { from, to } = monthBounds(month)
+
+  const { data, error } = useLoad(
+    () => listExpenses({ ...(searching ? { q: search.trim() } : { from, to }), bucket: bucket || undefined, status: missing ? 'MISSING_RECEIPT' : undefined }),
+    [month, bucket, missing, search, reloadKey],
+  )
+
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+        <select value={bucket} onChange={(e) => setBucket(e.target.value as Bucket | '')} style={{ ...selectStyle, flex: 1 }} aria-label="סוג">
+          <option value="">כל הסוגים</option>
+          {BUCKETS.map((b) => (
+            <option key={b} value={b}>
+              {BUCKET_NAMES[b]}
+            </option>
+          ))}
+        </select>
+        <button type="button" style={missingChip(missing)} onClick={() => setMissing((m) => !m)}>
+          בלי קבלה
+        </button>
+      </div>
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש ספק או תיאור (כל התקופות)" style={{ ...fieldInputStyle, marginBottom: 8 }} />
+
+      <ErrorText>{error}</ErrorText>
+      {data && <Total count={data.count} total={data.total} one="הוצאה אחת" many="הוצאות" />}
+      {!searching && !missing && !bucket && <Recurring month={month} reloadKey={reloadKey} />}
+      {data && data.items.length === 0 && (
+        <Card style={{ marginTop: 8 }}>
+          <Muted>אין הוצאות כאן.</Muted>
+        </Card>
+      )}
+      <div style={{ marginTop: 8 }}>
+        {data?.items.map((e) => (
+          <Card key={e.id} onClick={() => onOpen(e)}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>{e.supplierName ?? e.description}</div>
+                <Muted>
+                  {formatOrderDate(e.date)}
+                  {e.supplierName && e.description !== e.supplierName ? ` · ${e.description}` : ''}
+                  {e.categoryName ? ` · ${e.categoryName}` : e.bucket ? ` · ${BUCKET_NAMES[e.bucket]}` : ''}
+                </Muted>
+              </div>
+              <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 600 }}>{formatMoney(e.amount)}</div>
+                {installments(e) ?? <StatusPill status={e.status} />}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// The month's recurring payments as one folded line at the top of the expenses.
+function Recurring({ month, reloadKey }: { month: string; reloadKey: number }) {
+  const { data } = useLoad(() => getRecurringMonth(month), [month, reloadKey])
+  const [open, setOpen] = useState(false)
+  if (!data || data.length === 0) return null
+  const arrived = data.filter((o) => o.state === 'ARRIVED').length
+
+  return (
+    <Card style={{ marginTop: 8, background: 'var(--canvas)', padding: '8px 12px' }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ all: 'unset', display: 'flex', width: '100%', justifyContent: 'space-between', cursor: 'pointer', fontSize: 15 }}>
+        <span>תשלומים קבועים</span>
+        <span>
+          {arrived} מתוך {data.length} ירדו {open ? '▴' : '▾'}
+        </span>
+      </button>
+      {open && (
+        <div style={{ marginTop: 6 }}>
+          {data.map((o) => (
+            <div key={o.chargeId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 0', fontSize: 14 }}>
+              <span>
+                {o.description} <Muted>· {formatOrderDate(o.dueDate)}</Muted>
+              </span>
+              <span style={{ color: o.state === 'ARRIVED' ? 'var(--success)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                {formatMoney(o.actualAmount ?? o.expectedAmount)} {o.state === 'ARRIVED' ? '✓' : o.state === 'MISSING' ? '· לא ירד' : '· עוד יירד'}
+              </span>
+            </div>
+          ))}
+          <a href="#/settings?tab=finances" style={{ fontSize: 14, color: 'var(--accent)' }}>
+            להוסיף או לשנות תשלום קבוע ›
+          </a>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+// What the month sold: orders (open the order) and money that came in without one (can be removed here).
+function Incomes({ month, reloadKey, onChanged }: { month: string; reloadKey: number; onChanged: () => void }) {
+  const { data, error, reload } = useLoad(() => getMonth(month), [month, reloadKey])
+  const [actionError, setActionError] = useState<string | null>(null)
+  const items = data?.soldOrders ?? []
+
+  async function remove(id: string) {
+    setActionError(null)
+    try {
+      await apiJson<void>(`/incomes/${id}`, { method: 'DELETE' })
+      reload()
+      onChanged()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'המחיקה נכשלה')
+    }
+  }
+
+  return (
+    <>
+      <ErrorText>{error ?? actionError}</ErrorText>
+      {data && <Total count={items.length} total={items.reduce((s, i) => s + i.amount, 0)} one="הכנסה אחת" many="הכנסות" />}
+      {data && items.length === 0 && (
+        <Card style={{ marginTop: 8 }}>
+          <Muted>אין הכנסות החודש.</Muted>
+        </Card>
+      )}
+      <div style={{ marginTop: 8 }}>
+        {items.map((i) => (
+          <Card key={i.incomeId} onClick={i.orderId ? () => navigate(`/orders/${i.orderId}`) : undefined}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>{i.orderNumber ? `הזמנה ${i.orderNumber}` : i.description}</div>
+                <Muted>
+                  {formatOrderDate(i.date)}
+                  {i.orderNumber && i.description ? ` · ${i.description}` : ''}
+                </Muted>
+              </div>
+              <div style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 600, color: 'var(--success)' }}>{formatMoney(i.amount)}</div>
+                {i.orderId && i.received < i.amount - 0.5 && <div style={{ fontSize: 12, color: 'var(--warning)' }}>התקבל {formatMoney(i.received)}</div>}
+                {!i.orderId && (
+                  <button type="button" style={{ ...linkButtonStyle, color: 'var(--danger)', fontSize: 13 }} onClick={() => void remove(i.incomeId)}>
+                    מחיקה
+                  </button>
+                )}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Total({ count, total, one, many }: { count: number; total: number; one: string; many: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', background: 'var(--canvas)', borderRadius: 10, padding: '10px 12px' }}>
+      <span style={{ fontSize: 15 }}>{count === 1 ? one : `${count} ${many}`}</span>
+      <span style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(Math.round(total))}</span>
+    </div>
+  )
+}
+
 function segment(active: boolean): React.CSSProperties {
   return {
     flex: 1,
@@ -186,6 +287,20 @@ function segment(active: boolean): React.CSSProperties {
     fontWeight: active ? 600 : 400,
     fontSize: 15,
     cursor: 'pointer',
+  }
+}
+
+function missingChip(active: boolean): React.CSSProperties {
+  return {
+    padding: '0 12px',
+    minHeight: 40,
+    borderRadius: 8,
+    border: `1px solid ${active ? 'var(--warning)' : 'var(--border)'}`,
+    background: active ? 'var(--warning-bg)' : 'var(--surface)',
+    color: active ? 'var(--warning)' : 'var(--text)',
+    fontSize: 14,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
   }
 }
 

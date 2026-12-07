@@ -15,8 +15,8 @@ export function subItemsOf(parent: 'finances' | 'products', route: Route): SubIt
     const view = route.page === 'finances' ? route.view : null
     return [
       { label: 'החודש', href: '#/finances', active: view === 'month' },
-      { label: 'הוצאות', href: '#/finances/expenses', active: view === 'expenses' },
-      { label: 'משכורת ורווח', href: '#/finances/earnings', active: view === 'earnings' },
+      { label: 'כסף', href: '#/finances/expenses', active: view === 'expenses' },
+      { label: 'רווח', href: '#/finances/earnings', active: view === 'earnings' },
       { label: 'דוחות', href: '#/finances/reports', active: view === 'reports' || view === 'analysis' },
     ]
   }

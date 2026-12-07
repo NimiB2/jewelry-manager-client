@@ -43,7 +43,7 @@ export const getEarnings = (year: number, month: number | null) =>
 export const getVatPeriods = (year: number) => apiJson<VatPeriod[]>(`/books/vat/${year}`)
 export const setBudget = (month: string, amount: number) => apiJson<void>(`/books/budget/${month}`, put({ amount }))
 export const getBooksSettings = () => apiJson<BooksSettings>('/books/settings')
-export const saveBooksSettings = (s: { vatReportingMonths: number; safetyBuffer: number }) => apiJson<BooksSettings>('/books/settings', put(s))
+export const saveBooksSettings = (s: { vatReportingMonths: number; safetyBuffer: number; marketingPercent: number }) => apiJson<BooksSettings>('/books/settings', put(s))
 export const getDraws = (from: string, to: string) => apiJson<Draw[]>(`/books/draws?from=${from}&to=${to}`)
 export const addDraw = (d: { date: string; amount: number; note: string | null }) => apiJson<Draw>('/books/draws', post(d))
 export const deleteDraw = (id: string) => apiJson<void>(`/books/draws/${id}`, { method: 'DELETE' })

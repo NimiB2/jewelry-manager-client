@@ -82,6 +82,7 @@ export function Bank({ onDone }: { onDone: () => void }) {
 export function BooksSettingsCard() {
   const [months, setMonths] = useState(2)
   const [buffer, setBuffer] = useState('0')
+  const [percent, setPercent] = useState('8')
   const [rate, setRate] = useState<number | null>(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +91,7 @@ export function BooksSettingsCard() {
     void getBooksSettings().then((s) => {
       setMonths(s.vatReportingMonths)
       setBuffer(String(s.safetyBuffer))
+      setPercent(String(s.marketingPercent))
       setRate(s.vatRatePercent)
     })
   }, [])
@@ -97,7 +99,7 @@ export function BooksSettingsCard() {
   async function save() {
     setSaved(false)
     try {
-      await saveBooksSettings({ vatReportingMonths: months, safetyBuffer: Number(buffer) || 0 })
+      await saveBooksSettings({ vatReportingMonths: months, safetyBuffer: Number(buffer) || 0, marketingPercent: Math.min(100, Math.max(0, Number(percent) || 0)) })
       setSaved(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'השמירה נכשלה')
@@ -116,6 +118,9 @@ export function BooksSettingsCard() {
         </select>
         <label style={{ ...fieldLabelStyle, marginTop: 10 }}>כרית ביטחון (סכום שתמיד נשאר בחשבון)</label>
         <input inputMode="decimal" value={buffer} onChange={(e) => setBuffer(e.target.value)} style={fieldInputStyle} />
+        <label style={{ ...fieldLabelStyle, marginTop: 10 }}>תקציב שיווק מוצע (% מהמכירות הצפויות)</label>
+        <input inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} style={fieldInputStyle} />
+        <Muted>המכירות הצפויות: אותו חודש בשנה שעברה, או הממוצע של 3 החודשים האחרונים.</Muted>
         <ErrorText>{error}</ErrorText>
         <button type="button" style={{ ...primaryButtonStyle, marginTop: 10 }} onClick={() => void save()}>
           {saved ? 'נשמר ✓' : 'שמירה'}

@@ -166,7 +166,17 @@ export type Month = {
     alreadyDrawn: number
     leftToDraw: number
   }
-  marketing: { budget: number | null; spent: number; remaining: number | null; suggestedBudget: number | null }
+  marketing: {
+    budget: number | null
+    spent: number
+    remaining: number | null
+    suggestedBudget: number | null
+    nextMonth: string
+    nextBudget: number | null
+    nextSuggested: number | null
+    percent: number
+    fromLastYear: boolean
+  }
   material: { expected: number; actual: number; ordersWithoutExpectation: number }
   soldOrders: { incomeId: string; orderId: string | null; orderNumber: number | null; description: string; date: string; amount: number; received: number }[]
   storeOrderAlerts: number
@@ -243,7 +253,7 @@ export type InboxItem = {
 
 export type Draw = { id: string; date: string; amount: number; note: string | null; fromBank: boolean }
 
-export type BooksSettings = { vatRatePercent: number; vatReportingMonths: number; safetyBuffer: number }
+export type BooksSettings = { vatRatePercent: number; vatReportingMonths: number; safetyBuffer: number; marketingPercent: number }
 
 export type MigrationStatus = {
   ran: boolean
